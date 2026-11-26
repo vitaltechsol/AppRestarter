@@ -50,7 +50,8 @@ namespace AppRestarter
                 {
                     AutoSize = true,
                     ForeColor = Color.FromArgb(148, 163, 184),
-                    Text = "No PCs configured yet."
+                    Margin = new Padding(8),
+                    Text = "No PCs configured yet. Click 'Add New PC' to get started."
                 };
                 AppFlowLayoutPanel.Controls.Add(empty);
                 AppFlowLayoutPanel.ResumeLayout();

@@ -39,7 +39,7 @@ namespace AppRestarter
                     AutoSize = true,
                     ForeColor = Color.FromArgb(148, 163, 184),
                     Text = "No routines configured yet. Click 'Add New Routine' to create local routines or reference routines from other PCs.",
-                    Margin = new Padding(6),
+                    Margin = new Padding(8),
                     MaximumSize = new Size(AppFlowLayoutPanel.Width - 30, 0)
                 };
                 AppFlowLayoutPanel.Controls.Add(empty);
