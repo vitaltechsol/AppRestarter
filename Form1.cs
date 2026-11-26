@@ -54,6 +54,7 @@ namespace AppRestarter
             this.FormClosing += MainForm_FormClosing;
 
             ApplyDarkTheme();
+            MakeNavButtonsCircular();
             _settings = new AppSettings(); // Initialize with defaults
             LoadSettingsFromXml();
 
@@ -122,10 +123,8 @@ namespace AppRestarter
 
         private void MakeNavButtonsCircular()
         {
-            void MakeCircular(Button btn)
+            void ApplyRegion(Button btn)
             {
-                if (btn == null) return;
-
                 try
                 {
                     var path = new System.Drawing.Drawing2D.GraphicsPath();
@@ -135,6 +134,14 @@ namespace AppRestarter
                 catch
                 {
                 }
+            }
+
+            void MakeCircular(Button btn)
+            {
+                if (btn == null) return;
+                ApplyRegion(btn);
+                // Re-apply if the button is resized (e.g. DPI scaling)
+                btn.SizeChanged += (s, e) => ApplyRegion(btn);
             }
 
             MakeCircular(btnNavApps);
