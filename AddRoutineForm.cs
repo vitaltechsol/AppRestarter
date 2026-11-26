@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -25,6 +25,9 @@ namespace AppRestarter
         private readonly List<GroupDetails> _groups;
         private readonly int _webPort;
         private bool _isEditMode = false;
+        private List<Routine> _remoteRoutines = new List<Routine>();
+        private int _loadVersion = 0;
+        private bool _suppressSelection = false;
 
         // For creating new routine
         public AddRoutineForm(
@@ -112,13 +115,15 @@ namespace AppRestarter
             // Pre-fill remote routine info
             if (existingRemote != null)
             {
-                lblRemoteInfo.Text = $"Remote: {existingRemote.CachedName}\nFrom: {existingRemote.RemoteHost}:{existingRemote.RemotePort}";
-
-                // Try to select the PC in the combo
-                var pcIndex = _pcs.FindIndex(p => p.IP == existingRemote.RemoteHost);
-                if (pcIndex >= 0)
+                var enabledPcs = _pcs.Where(p => p.Enabled).ToList();
+                var pcIndex = enabledPcs.FindIndex(p => p.IP == existingRemote.RemoteHost);
+                if (pcIndex >= 0 && cmbRemotePc.SelectedIndex != pcIndex)
                 {
-                    cmbRemotePc.SelectedIndex = pcIndex;
+                    cmbRemotePc.SelectedIndex = pcIndex; // triggers loading its routines
+                }
+                else
+                {
+                    _ = LoadRemoteRoutinesAsync();
                 }
             }
         }
@@ -170,6 +175,8 @@ namespace AppRestarter
             {
                 Mode = RoutineMode.Remote;
                 UpdateUIForMode();
+                if (_remoteRoutines.Count == 0)
+                    _ = LoadRemoteRoutinesAsync();
             }
         }
 
@@ -186,7 +193,7 @@ namespace AppRestarter
                 // Hide remote routine controls
                 lblRemotePc.Visible = false;
                 cmbRemotePc.Visible = false;
-                btnBrowseRemote.Visible = false;
+                lstRemoteRoutines.Visible = false;
                 lblRemoteInfo.Visible = false;
             }
             else
@@ -200,7 +207,7 @@ namespace AppRestarter
                 // Show remote routine controls
                 lblRemotePc.Visible = true;
                 cmbRemotePc.Visible = true;
-                btnBrowseRemote.Visible = true;
+                lstRemoteRoutines.Visible = true;
                 lblRemoteInfo.Visible = true;
             }
         }
@@ -343,7 +350,7 @@ namespace AppRestarter
             {
                 if (RemoteRoutineData == null)
                 {
-                    MessageBox.Show("Please browse and select a remote routine.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Please select a remote routine from the list.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
@@ -369,21 +376,52 @@ namespace AppRestarter
             }
         }
 
-        private async void btnBrowseRemote_Click(object sender, EventArgs e)
+        private void cmbRemotePc_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (cmbRemotePc.SelectedIndex < 0)
+            if (Mode == RoutineMode.Remote)
+                _ = LoadRemoteRoutinesAsync();
+        }
+
+        private void lstRemoteRoutines_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_suppressSelection) return;
+
+            var index = lstRemoteRoutines.SelectedIndex;
+            if (index < 0 || index >= _remoteRoutines.Count) return;
+
+            var enabledPcs = _pcs.Where(p => p.Enabled).ToList();
+            if (cmbRemotePc.SelectedIndex < 0 || cmbRemotePc.SelectedIndex >= enabledPcs.Count) return;
+
+            var routine = _remoteRoutines[index];
+            RemoteRoutineData = new RemoteRoutineReference
             {
-                MessageBox.Show("Please select a PC first.", "Select PC", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                RemoteHost = enabledPcs[cmbRemotePc.SelectedIndex].IP,
+                RemotePort = _webPort,
+                RemoteRoutineId = routine.Id,
+                CachedName = routine.Name,
+                LastUpdated = DateTime.Now
+            };
+        }
+
+        private async Task LoadRemoteRoutinesAsync()
+        {
+            var version = ++_loadVersion;
+            var enabledPcs = _pcs.Where(p => p.Enabled).ToList();
+
+            _suppressSelection = true;
+            lstRemoteRoutines.Items.Clear();
+            _remoteRoutines = new List<Routine>();
+            _suppressSelection = false;
+
+            if (cmbRemotePc.SelectedIndex < 0 || cmbRemotePc.SelectedIndex >= enabledPcs.Count)
+            {
+                lblRemoteInfo.Text = "Select a PC.";
                 return;
             }
 
-            var selectedPc = _pcs.Where(p => p.Enabled).ToList()[cmbRemotePc.SelectedIndex];
-            await BrowseRemoteRoutines(selectedPc.IP, selectedPc.Name);
-        }
-
-        private async Task BrowseRemoteRoutines(string host, string pcName)
-        {
-            var routinesUrl = $"http://{host}:{_webPort}/routines";
+            var pc = enabledPcs[cmbRemotePc.SelectedIndex];
+            var routinesUrl = $"http://{pc.IP}:{_webPort}/routines";
+            lblRemoteInfo.Text = "Loading routines...";
 
             try
             {
@@ -392,101 +430,34 @@ namespace AppRestarter
                 var response = await httpClient.GetAsync(routinesUrl);
 
                 if (!response.IsSuccessStatusCode)
-                {
                     throw new Exception($"Failed to fetch routines: {response.StatusCode}");
-                }
 
                 var json = await response.Content.ReadAsStringAsync();
-                var routines = System.Text.Json.JsonSerializer.Deserialize<List<Routine>>(json);
+                var routines = System.Text.Json.JsonSerializer.Deserialize<List<Routine>>(json) ?? new List<Routine>();
 
-                if (routines == null || routines.Count == 0)
-                {
-                    MessageBox.Show("No routines found on the remote PC.", "No Routines", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
+                // A newer request superseded this one (PC changed while loading)
+                if (version != _loadVersion || IsDisposed) return;
 
-                // Show selection dialog
-                using var selectDlg = new Form
-                {
-                    Width = 600,
-                    Height = 400,
-                    FormBorderStyle = FormBorderStyle.Sizable,
-                    Text = $"Select Routine from {pcName}",
-                    StartPosition = FormStartPosition.CenterParent,
-                    BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
-                };
-
-                var listBox = new ListBox
-                {
-                    Left = 20,
-                    Top = 20,
-                    Width = 540,
-                    Height = 280,
-                    BackColor = System.Drawing.Color.FromArgb(30, 41, 59),
-                    ForeColor = System.Drawing.Color.FromArgb(226, 232, 240),
-                    BorderStyle = BorderStyle.FixedSingle
-                };
-
+                _remoteRoutines = routines;
+                _suppressSelection = true;
                 foreach (var routine in routines)
+                    lstRemoteRoutines.Items.Add($"{routine.Name} ({routine.Steps?.Count ?? 0} steps)");
+
+                // Restore selection for an existing reference to this PC
+                if (RemoteRoutineData != null && RemoteRoutineData.RemoteHost == pc.IP)
                 {
-                    listBox.Items.Add($"{routine.Name} ({routine.Steps?.Count ?? 0} steps)");
+                    var idx = routines.FindIndex(r => r.Id == RemoteRoutineData.RemoteRoutineId);
+                    if (idx >= 0) lstRemoteRoutines.SelectedIndex = idx;
                 }
+                _suppressSelection = false;
 
-                var selectButton = new Button
-                {
-                    Text = "Select",
-                    Left = 380,
-                    Width = 100,
-                    Top = 320,
-                    BackColor = System.Drawing.Color.FromArgb(23, 219, 228),
-                    ForeColor = System.Drawing.Color.FromArgb(2, 6, 23),
-                    FlatStyle = FlatStyle.Flat
-                };
-                selectButton.FlatAppearance.BorderSize = 0;
-                selectButton.Click += (s, ev) =>
-                {
-                    if (listBox.SelectedIndex < 0) return;
-
-                    var selectedRoutine = routines[listBox.SelectedIndex];
-                    RemoteRoutineData = new RemoteRoutineReference
-                    {
-                        RemoteHost = host,
-                        RemotePort = _webPort,
-                        RemoteRoutineId = selectedRoutine.Id,
-                        CachedName = selectedRoutine.Name,
-                        LastUpdated = DateTime.Now
-                    };
-
-                    lblRemoteInfo.Text = $"Selected: {selectedRoutine.Name}\nFrom: {host}:{_webPort}\n({selectedRoutine.Steps?.Count ?? 0} steps)";
-                    selectDlg.DialogResult = DialogResult.OK;
-                };
-
-                var cancelButton = new Button
-                {
-                    Text = "Cancel",
-                    Left = 490,
-                    Width = 70,
-                    Top = 320,
-                    DialogResult = DialogResult.Cancel,
-                    BackColor = System.Drawing.Color.FromArgb(51, 65, 85),
-                    ForeColor = System.Drawing.Color.FromArgb(226, 232, 240),
-                    FlatStyle = FlatStyle.Flat
-                };
-                cancelButton.FlatAppearance.BorderSize = 0;
-
-                selectDlg.Controls.Add(listBox);
-                selectDlg.Controls.Add(selectButton);
-                selectDlg.Controls.Add(cancelButton);
-
-                selectDlg.ShowDialog();
+                lblRemoteInfo.Text = routines.Count == 0 ? "No routines found on this PC." : "";
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Failed to browse routines from {pcName}::{routinesUrl}\n\n{ex.Message}",
-                    "Browse Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                _suppressSelection = false;
+                if (version != _loadVersion || IsDisposed) return;
+                lblRemoteInfo.Text = $"Failed to load: {ex.Message}";
             }
         }
     }

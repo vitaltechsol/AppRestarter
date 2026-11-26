@@ -35,7 +35,7 @@ namespace AppRestarter
             rdoLocal = new RadioButton();
             lblRemotePc = new Label();
             cmbRemotePc = new ComboBox();
-            btnBrowseRemote = new Button();
+            lstRemoteRoutines = new ListBox();
             lblRemoteInfo = new Label();
             groupSteps.SuspendLayout();
             grpMode.SuspendLayout();
@@ -226,25 +226,26 @@ namespace AppRestarter
             cmbRemotePc.Size = new Size(300, 23);
             cmbRemotePc.TabIndex = 8;
             cmbRemotePc.Visible = false;
+            cmbRemotePc.SelectedIndexChanged += cmbRemotePc_SelectedIndexChanged;
             // 
-            // btnBrowseRemote
-            // 
-            btnBrowseRemote.Location = new Point(430, 80);
-            btnBrowseRemote.Name = "btnBrowseRemote";
-            btnBrowseRemote.Size = new Size(120, 27);
-            btnBrowseRemote.TabIndex = 9;
-            btnBrowseRemote.Text = "Browse Routines";
-            btnBrowseRemote.UseVisualStyleBackColor = true;
-            btnBrowseRemote.Visible = false;
-            btnBrowseRemote.Click += btnBrowseRemote_Click;
-            // 
+            // lstRemoteRoutines
+            //
+            lstRemoteRoutines.FormattingEnabled = true;
+            lstRemoteRoutines.ItemHeight = 15;
+            lstRemoteRoutines.Location = new Point(12, 120);
+            lstRemoteRoutines.Name = "lstRemoteRoutines";
+            lstRemoteRoutines.Size = new Size(671, 289);
+            lstRemoteRoutines.TabIndex = 9;
+            lstRemoteRoutines.Visible = false;
+            lstRemoteRoutines.SelectedIndexChanged += lstRemoteRoutines_SelectedIndexChanged;
+            //
             // lblRemoteInfo
-            // 
-            lblRemoteInfo.Location = new Point(120, 120);
+            //
+            lblRemoteInfo.Location = new Point(430, 86);
             lblRemoteInfo.Name = "lblRemoteInfo";
-            lblRemoteInfo.Size = new Size(500, 80);
+            lblRemoteInfo.Size = new Size(253, 20);
             lblRemoteInfo.TabIndex = 10;
-            lblRemoteInfo.Text = "No routine selected. Click \"Browse Routines\" to select a routine from the remote PC.";
+            lblRemoteInfo.Text = "";
             lblRemoteInfo.Visible = false;
             // 
             // AddRoutineForm
@@ -253,7 +254,7 @@ namespace AppRestarter
             CancelButton = btnCancel;
             ClientSize = new Size(695, 474);
             Controls.Add(lblRemoteInfo);
-            Controls.Add(btnBrowseRemote);
+            Controls.Add(lstRemoteRoutines);
             Controls.Add(cmbRemotePc);
             Controls.Add(lblRemotePc);
             Controls.Add(grpMode);
@@ -297,7 +298,7 @@ namespace AppRestarter
         private RadioButton rdoRemote;
         private Label lblRemotePc;
         private ComboBox cmbRemotePc;
-        private Button btnBrowseRemote;
+        private ListBox lstRemoteRoutines;
         private Label lblRemoteInfo;
     }
 }
