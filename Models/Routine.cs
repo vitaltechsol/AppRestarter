@@ -85,6 +85,9 @@ namespace AppRestarter.Models
         // For KeyBoard shortcuts
         public string Keys { get; set; }
 
+        // For RunScript: full path to the script file (.bat / .cmd)
+        public string ScriptPath { get; set; }
+
         // For Clicks
         public int ClickX { get; set; }
         public int ClickY { get; set; }
@@ -98,7 +101,8 @@ namespace AppRestarter.Models
         Stop,
         KeyboardShortcut,
         ClickArea,
-        Minimize
+        Minimize,
+        RunScript
     }
 
     public enum TargetType

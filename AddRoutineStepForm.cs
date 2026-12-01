@@ -106,6 +106,7 @@ namespace AppRestarter
             cboActionType.Items.Add("Keyboard Shortcut");
             cboActionType.Items.Add("Click Area");
             cboActionType.Items.Add("Minimize");
+            cboActionType.Items.Add("Run Script File");
 
             switch (StepData.Action.Type)
             {
@@ -126,6 +127,9 @@ namespace AppRestarter
                     break;
                 case ActionType.Minimize:
                     cboActionType.SelectedIndex = 5;
+                    break;
+                case ActionType.RunScript:
+                    cboActionType.SelectedIndex = 6;
                     break;
                 default:
                     cboActionType.SelectedIndex = 0;
@@ -157,6 +161,7 @@ namespace AppRestarter
             LoadTargets();
 
             txtKeys.Text = StepData.Action.Keys ?? "";
+            txtScriptPath.Text = StepData.Action.ScriptPath ?? "";
             numClickX.Value = StepData.Action.ClickX;
             numClickY.Value = StepData.Action.ClickY;
             chkDoubleClick.Checked = StepData.Action.DoubleClick;
@@ -227,6 +232,11 @@ namespace AppRestarter
             bool showTarget = selectedIndex >= 0 && selectedIndex <= 5; // All actions need a target
             bool showKeys = selectedIndex == 3; // Keyboard Shortcut
             bool showClick = selectedIndex == 4; // Click Area
+            bool showScript = selectedIndex == 6; // Run Script File
+
+            lblScript.Visible = showScript;
+            txtScriptPath.Visible = showScript;
+            btnBrowseScript.Visible = showScript;
 
             lblTarget.Visible = showTarget;
             lblTargetType.Visible = showTarget;
@@ -286,6 +296,22 @@ namespace AppRestarter
                 StepData.WaitConditions.RemoveAt(lstWaitConditions.SelectedIndex);
                 LoadWaitConditions();
             }
+        }
+
+        private void btnBrowseScript_Click(object sender, EventArgs e)
+        {
+            using var dlg = new OpenFileDialog
+            {
+                Title = "Select script file",
+                Filter = "Batch scripts (*.bat;*.cmd)|*.bat;*.cmd|All files (*.*)|*.*",
+                CheckFileExists = true
+            };
+            if (!string.IsNullOrWhiteSpace(txtScriptPath.Text))
+            {
+                try { dlg.InitialDirectory = System.IO.Path.GetDirectoryName(txtScriptPath.Text); } catch { }
+            }
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+                txtScriptPath.Text = dlg.FileName;
         }
 
         private void btnPickShortcut_Click(object sender, EventArgs e)
@@ -396,8 +422,15 @@ namespace AppRestarter
                 3 => ActionType.KeyboardShortcut,
                 4 => ActionType.ClickArea,
                 5 => ActionType.Minimize,
+                6 => ActionType.RunScript,
                 _ => ActionType.Start
             };
+
+            if (StepData.Action.Type == ActionType.RunScript && string.IsNullOrWhiteSpace(txtScriptPath.Text))
+            {
+                MessageBox.Show("Please select a script file.", "Run Script File", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             var targetTypeIndex = cboTargetType.SelectedIndex;
             StepData.Action.TargetType = targetTypeIndex switch
@@ -410,6 +443,7 @@ namespace AppRestarter
 
             StepData.Action.TargetId = GetSelectedTargetValue();
             StepData.Action.Keys = txtKeys.Text;
+            StepData.Action.ScriptPath = txtScriptPath.Text.Trim();
             StepData.Action.ClickX = (int)numClickX.Value;
             StepData.Action.ClickY = (int)numClickY.Value;
             StepData.Action.DoubleClick = chkDoubleClick.Checked;
@@ -488,6 +522,7 @@ namespace AppRestarter
                         3 => ActionType.KeyboardShortcut,
                         4 => ActionType.ClickArea,
                         5 => ActionType.Minimize,
+                        6 => ActionType.RunScript,
                         _ => ActionType.Start
                     },
                     TargetType = cboTargetType.SelectedIndex switch
@@ -499,6 +534,7 @@ namespace AppRestarter
                     },
                     TargetId = GetSelectedTargetValue(),
                     Keys = txtKeys.Text,
+                    ScriptPath = txtScriptPath.Text.Trim(),
                     ClickX = (int)numClickX.Value,
                     ClickY = (int)numClickY.Value,
                     DoubleClick = chkDoubleClick.Checked

@@ -256,6 +256,7 @@ namespace AppRestarter
                     ? step.Description 
                     : $"Click ({step.Action.ClickX}, {step.Action.ClickY})",
                 ActionType.Minimize => $"Minimize {step.Action.TargetType} '{target}'",
+                ActionType.RunScript => $"Run script '{System.IO.Path.GetFileName(step.Action.ScriptPath ?? "")}'",
                 _ => "Unknown action"
             };
 

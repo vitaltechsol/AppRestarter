@@ -241,6 +241,12 @@ namespace AppRestarter
 
         private async Task ExecuteActionAsync(RoutineAction action, CancellationToken cancellationToken)
         {
+            if (action.Type == ActionType.RunScript)
+            {
+                await RunScriptAsync(action.ScriptPath, cancellationToken);
+                return;
+            }
+
             if (action.TargetType == TargetType.App)
             {
                  var app = AppTargets.Resolve(action.TargetId, _applications, _pcs, _remoteApps);
@@ -341,6 +347,53 @@ namespace AppRestarter
                                   }
                              }
                              // TODO: Implementation for PC and Group targets
+        }
+
+        /// <summary>Runs a script file on this PC and waits for it to finish.</summary>
+        private async Task RunScriptAsync(string scriptPath, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(scriptPath))
+            {
+                _log?.Invoke("Run script: no script file configured.");
+                return;
+            }
+            if (!System.IO.File.Exists(scriptPath))
+            {
+                _log?.Invoke($"Run script: file not found: {scriptPath}");
+                return;
+            }
+
+            try
+            {
+                _log?.Invoke($"Running script: {scriptPath}");
+                var startInfo = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = scriptPath,
+                    WorkingDirectory = System.IO.Path.GetDirectoryName(scriptPath),
+                    UseShellExecute = true
+                };
+                using var process = System.Diagnostics.Process.Start(startInfo);
+                if (process == null) return;
+
+                try
+                {
+                    await process.WaitForExitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    try { if (!process.HasExited) process.Kill(true); } catch { }
+                    throw;
+                }
+                _log?.Invoke($"Script finished (exit code {process.ExitCode}): {System.IO.Path.GetFileName(scriptPath)}");
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _log?.Invoke($"Error running script '{scriptPath}': {ex.Message}");
+            }
         }
 
         private async Task SendRemoteAppControlAsync(ApplicationDetails app, bool startRequested, bool stopRequested)

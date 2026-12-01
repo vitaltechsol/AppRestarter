@@ -36,6 +36,9 @@ namespace AppRestarter
             lblKeys = new Label();
             txtKeys = new TextBox();
             btnPickShortcut = new Button();
+            lblScript = new Label();
+            txtScriptPath = new TextBox();
+            btnBrowseScript = new Button();
             lblTarget = new Label();
             cboTarget = new ComboBox();
             lblTargetType = new Label();
@@ -139,6 +142,9 @@ namespace AppRestarter
             groupAction.Controls.Add(lblKeys);
             groupAction.Controls.Add(txtKeys);
             groupAction.Controls.Add(btnPickShortcut);
+            groupAction.Controls.Add(lblScript);
+            groupAction.Controls.Add(txtScriptPath);
+            groupAction.Controls.Add(btnBrowseScript);
             groupAction.Controls.Add(lblTarget);
             groupAction.Controls.Add(cboTarget);
             groupAction.Controls.Add(lblTargetType);
@@ -251,6 +257,36 @@ namespace AppRestarter
             btnPickShortcut.Text = "...";
             btnPickShortcut.UseVisualStyleBackColor = true;
             btnPickShortcut.Click += btnPickShortcut_Click;
+            //
+            // lblScript
+            //
+            lblScript.AutoSize = true;
+            lblScript.Location = new Point(15, 116);
+            lblScript.Name = "lblScript";
+            lblScript.Size = new Size(66, 15);
+            lblScript.TabIndex = 13;
+            lblScript.Text = "Script file:";
+            lblScript.Visible = false;
+            //
+            // txtScriptPath
+            //
+            txtScriptPath.Location = new Point(148, 113);
+            txtScriptPath.Name = "txtScriptPath";
+            txtScriptPath.Size = new Size(360, 23);
+            txtScriptPath.TabIndex = 14;
+            txtScriptPath.Visible = false;
+            //
+            // btnBrowseScript
+            //
+            btnBrowseScript.Location = new Point(514, 112);
+            btnBrowseScript.Name = "btnBrowseScript";
+            btnBrowseScript.Size = new Size(30, 25);
+            btnBrowseScript.TabIndex = 15;
+            btnBrowseScript.Text = "...";
+            btnBrowseScript.UseVisualStyleBackColor = true;
+            btnBrowseScript.Visible = false;
+            btnBrowseScript.Click += btnBrowseScript_Click;
+
             // 
             // lblTarget
             // 
@@ -383,6 +419,9 @@ namespace AppRestarter
         private Label lblKeys;
         private TextBox txtKeys;
         private Button btnPickShortcut;
+        private Label lblScript;
+        private TextBox txtScriptPath;
+        private Button btnBrowseScript;
         private Label lblClickX;
         private NumericUpDown numClickX;
         private Label lblClickY;
