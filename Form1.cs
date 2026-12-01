@@ -720,7 +720,7 @@ namespace AppRestarter
             }
             else if (_currentView == ViewMode.Routines)
             {
-                using var addRoutineForm = new AddRoutineForm(_apps, _pcs, _groups, _settings.WebPort);
+                using var addRoutineForm = new AddRoutineForm(_apps, _pcs, _groups, _settings.WebPort, _remoteApps);
                 if (addRoutineForm.ShowDialog(this) == DialogResult.OK)
                 {
                     if (addRoutineForm.Mode == AddRoutineForm.RoutineMode.Local)

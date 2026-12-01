@@ -243,7 +243,7 @@ namespace AppRestarter
                 return;
 
             var existing = _routines[index];
-            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort);
+            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort, _remoteApps);
             if (editForm.ShowDialog() == DialogResult.OK)
             {
                 if (editForm.DeleteRequested)
@@ -472,7 +472,7 @@ namespace AppRestarter
                 return;
 
             var existing = _remoteRoutines[index];
-            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort);
+            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort, _remoteApps);
             if (editForm.ShowDialog() == DialogResult.OK)
             {
                 if (editForm.DeleteRequested)

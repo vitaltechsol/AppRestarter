@@ -13,6 +13,7 @@ namespace AppRestarter
         private readonly List<ApplicationDetails> _apps;
         private readonly List<PcInfo> _pcs;
         private readonly List<GroupDetails> _groups;
+        private readonly List<RemoteAppReference> _remoteApps;
 
         // Win32 API for global keyboard hook and mouse position
         private const int WH_KEYBOARD_LL = 13;
@@ -50,7 +51,8 @@ namespace AppRestarter
             RoutineStep existing = null,
             List<ApplicationDetails> apps = null,
             List<PcInfo> pcs = null,
-            List<GroupDetails> groups = null)
+            List<GroupDetails> groups = null,
+            List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
 
@@ -60,6 +62,7 @@ namespace AppRestarter
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();
             _groups = groups ?? new List<GroupDetails>();
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
 
             StepData = existing ?? new RoutineStep { Action = new RoutineAction() };
 
@@ -168,26 +171,84 @@ namespace AppRestarter
             switch (targetType)
             {
                 case TargetType.App:
-                    foreach (var app in _apps.OrderBy(a => a.Name))
-                        cboTarget.Items.Add(app.Name);
+                    foreach (var item in BuildAppTargets())
+                        cboTarget.Items.Add(item);
                     break;
                 case TargetType.PC:
                     foreach (var pc in _pcs.OrderBy(p => p.Name))
-                        cboTarget.Items.Add(pc.Name);
+                        cboTarget.Items.Add(new TargetItem(pc.Name, pc.Name));
                     break;
                 case TargetType.Group:
                     foreach (var group in _groups.OrderBy(g => g.Name))
-                        cboTarget.Items.Add(group.Name);
+                        cboTarget.Items.Add(new TargetItem(group.Name, group.Name));
                     break;
             }
+
+            // Widen the dropdown list so the full "Name (PC)" text is visible
+            var maxWidth = cboTarget.Width;
+            foreach (var item in cboTarget.Items)
+                maxWidth = Math.Max(maxWidth, TextRenderer.MeasureText(item.ToString(), cboTarget.Font).Width + SystemInformation.VerticalScrollBarWidth + 8);
+            cboTarget.DropDownWidth = maxWidth;
 
             // Try to select existing target
             if (!string.IsNullOrWhiteSpace(StepData.Action.TargetId))
             {
-                var index = cboTarget.Items.IndexOf(StepData.Action.TargetId);
-                if (index >= 0)
-                    cboTarget.SelectedIndex = index;
+                for (int i = 0; i < cboTarget.Items.Count; i++)
+                {
+                    if (cboTarget.Items[i] is TargetItem item && item.Name == StepData.Action.TargetId)
+                    {
+                        cboTarget.SelectedIndex = i;
+                        break;
+                    }
+                }
             }
+        }
+
+        // Local apps + remote app references. Legacy _apps mirrors of remote apps
+        // (ClientIP set and backed by a remote reference) are skipped to avoid duplicates.
+        private List<TargetItem> BuildAppTargets()
+        {
+            var items = new List<TargetItem>();
+
+            foreach (var app in _apps)
+            {
+                if (string.IsNullOrWhiteSpace(app.ClientIP))
+                {
+                    items.Add(new TargetItem(app.Name, $"{app.Name} (This PC)"));
+                    continue;
+                }
+
+                var pc = _pcs.FirstOrDefault(p => string.Equals(p.IP?.Trim(), app.ClientIP.Trim(), StringComparison.OrdinalIgnoreCase));
+                bool isReference = _remoteApps.Any(r =>
+                    string.Equals(r.CachedName, app.Name, StringComparison.OrdinalIgnoreCase) &&
+                    (r.Id == app.Id || (pc != null && r.PcId == pc.Id)));
+                if (!isReference)
+                    items.Add(new TargetItem(app.Name, $"{app.Name} ({pc?.Name ?? app.ClientIP})"));
+            }
+
+            foreach (var r in _remoteApps)
+            {
+                if (string.IsNullOrWhiteSpace(r.CachedName)) continue;
+                var pcName = _pcs.FirstOrDefault(p => p.Id == r.PcId)?.Name ?? r.CachedPcName ?? "Unknown PC";
+                items.Add(new TargetItem(r.CachedName, $"{r.CachedName} ({pcName})"));
+            }
+
+            return items
+                .GroupBy(i => i.ToString(), StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .OrderBy(i => i.ToString(), StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        private string GetSelectedTargetName() =>
+            (cboTarget.SelectedItem as TargetItem)?.Name ?? "";
+
+        private sealed class TargetItem
+        {
+            public string Name { get; }
+            private readonly string _display;
+            public TargetItem(string name, string display) { Name = name; _display = display; }
+            public override string ToString() => _display;
         }
 
         private void cboActionType_SelectedIndexChanged(object sender, EventArgs e)
@@ -389,7 +450,7 @@ namespace AppRestarter
                 _ => TargetType.App
             };
 
-            StepData.Action.TargetId = cboTarget.SelectedItem?.ToString() ?? "";
+            StepData.Action.TargetId = GetSelectedTargetName();
             StepData.Action.Keys = txtKeys.Text;
             StepData.Action.ClickX = (int)numClickX.Value;
             StepData.Action.ClickY = (int)numClickY.Value;
@@ -478,7 +539,7 @@ namespace AppRestarter
                         2 => TargetType.Group,
                         _ => TargetType.App
                     },
-                    TargetId = cboTarget.SelectedItem?.ToString() ?? "",
+                    TargetId = GetSelectedTargetName(),
                     Keys = txtKeys.Text,
                     ClickX = (int)numClickX.Value,
                     ClickY = (int)numClickY.Value,

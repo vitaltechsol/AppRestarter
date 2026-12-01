@@ -24,6 +24,7 @@ namespace AppRestarter
         private readonly List<PcInfo> _pcs;
         private readonly List<GroupDetails> _groups;
         private readonly int _webPort;
+        private readonly List<RemoteAppReference> _remoteApps;
         private bool _isEditMode = false;
         private List<Routine> _remoteRoutines = new List<Routine>();
         private int _loadVersion = 0;
@@ -34,7 +35,8 @@ namespace AppRestarter
             List<ApplicationDetails> apps,
             List<PcInfo> pcs,
             List<GroupDetails> groups,
-            int webPort = 8081)
+            int webPort = 8081,
+            List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
             FontManager.ConfigureFormForScaling(this);
@@ -43,6 +45,7 @@ namespace AppRestarter
             _pcs = pcs ?? new List<PcInfo>();
             _groups = groups ?? new List<GroupDetails>();
             _webPort = webPort;
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
 
             Mode = RoutineMode.Local; // Default to local
             RoutineData = new Routine();
@@ -61,7 +64,8 @@ namespace AppRestarter
             List<ApplicationDetails> apps,
             List<PcInfo> pcs,
             List<GroupDetails> groups,
-            int webPort = 8081)
+            int webPort = 8081,
+            List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
             FontManager.ConfigureFormForScaling(this);
@@ -70,6 +74,7 @@ namespace AppRestarter
             _pcs = pcs ?? new List<PcInfo>();
             _groups = groups ?? new List<GroupDetails>();
             _webPort = webPort;
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
 
             Mode = RoutineMode.Local;
             RoutineData = existing ?? new Routine();
@@ -92,7 +97,8 @@ namespace AppRestarter
             List<ApplicationDetails> apps,
             List<PcInfo> pcs,
             List<GroupDetails> groups,
-            int webPort = 8081)
+            int webPort = 8081,
+            List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
             FontManager.ConfigureFormForScaling(this);
@@ -101,6 +107,7 @@ namespace AppRestarter
             _pcs = pcs ?? new List<PcInfo>();
             _groups = groups ?? new List<GroupDetails>();
             _webPort = webPort;
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
 
             Mode = RoutineMode.Remote;
             RoutineData = null;
@@ -253,7 +260,7 @@ namespace AppRestarter
 
         private void btnAddStep_Click(object sender, EventArgs e)
         {
-            using var dlg = new AddRoutineStepForm(null, _apps, _pcs, _groups);
+            using var dlg = new AddRoutineStepForm(null, _apps, _pcs, _groups, _remoteApps);
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 RoutineData.Steps.Add(dlg.StepData);
@@ -270,7 +277,7 @@ namespace AppRestarter
             }
 
             var index = lstSteps.SelectedIndex;
-            using var dlg = new AddRoutineStepForm(RoutineData.Steps[index], _apps, _pcs, _groups);
+            using var dlg = new AddRoutineStepForm(RoutineData.Steps[index], _apps, _pcs, _groups, _remoteApps);
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 RoutineData.Steps[index] = dlg.StepData;
