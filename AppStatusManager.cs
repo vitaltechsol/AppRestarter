@@ -574,9 +574,24 @@ namespace AppRestarter
                     // Fallback to request object if not found
                     appToUse ??= reqApp;
 
-                    // Important: treat as local on this machine when computing key/state
-                    if (appToUse != null)
-                        appToUse.ClientIP = null;
+                    // Important: treat as local on this machine when computing key/state.
+                    // Use a copy: appToUse may be a live entry of this PC's app list.
+                    if (appToUse != null && !string.IsNullOrWhiteSpace(appToUse.ClientIP))
+                    {
+                        appToUse = new ApplicationDetails
+                        {
+                            Id = appToUse.Id,
+                            Name = appToUse.Name,
+                            ProcessName = appToUse.ProcessName,
+                            RestartPath = appToUse.RestartPath,
+                            ClientIP = null,
+                            AutoStart = appToUse.AutoStart,
+                            AutoStartDelayInSeconds = appToUse.AutoStartDelayInSeconds,
+                            NoWarn = appToUse.NoWarn,
+                            StartMinimized = appToUse.StartMinimized,
+                            GroupName = appToUse.GroupName,
+                        };
+                    }
 
                     // Name|ProcessName|RestartPath|Running|Color  (Color includes orange)
                     string line = BuildStatusLine(appToUse, includeHeader: false, batchFormat: true);

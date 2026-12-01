@@ -42,7 +42,7 @@ namespace AppRestarter
                     string.Equals(r.CachedName, app.Name, StringComparison.OrdinalIgnoreCase) &&
                     (r.Id == app.Id || (pc != null && r.PcId == pc.Id)));
                 if (!isReference)
-                    items.Add(new TargetItem(app.Name, $"{app.Name} ({pc?.Name ?? app.ClientIP})"));
+                    items.Add(new TargetItem(app.Id, $"{app.Name} ({pc?.Name ?? app.ClientIP})")); // ID, not name: names repeat across PCs
             }
 
             foreach (var r in refs)

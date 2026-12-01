@@ -14,6 +14,7 @@ namespace AppRestarter
         private readonly Action<string> _log;
         private readonly List<PcInfo> _pcs;
         private readonly List<RemoteAppReference> _remoteApps;
+        private readonly int _appPort;
 
         // Win32 API imports for keyboard and mouse input
         [DllImport("user32.dll")]
@@ -74,8 +75,9 @@ namespace AppRestarter
         }
 
         public RoutineExecutor(List<ApplicationDetails> applications, Action<string> log = null,
-            List<PcInfo> pcs = null, List<RemoteAppReference> remoteApps = null)
+            List<PcInfo> pcs = null, List<RemoteAppReference> remoteApps = null, int appPort = 2024)
         {
+            _appPort = appPort;
             _applications = applications;
             _log = log;
             _pcs = pcs ?? new List<PcInfo>();
@@ -111,7 +113,11 @@ namespace AppRestarter
              else if (wait.Type == WaitType.AppRunning)
              {
                  var app = AppTargets.Resolve(wait.AppId, _applications, _pcs, _remoteApps);
-                 if (app != null)
+                 if (app == null)
+                 {
+                     // Don't pretend the dependency is satisfied: the next step would run against an app that isn't there.
+                     throw new InvalidOperationException($"Cannot wait for app '{wait.AppDisplayName ?? wait.AppId}': app or its PC no longer exists.");
+                 }
                  {
                      int checkIntervalMs = 1000;
                      int totalWaitedMs = 0;
@@ -177,7 +183,7 @@ namespace AppRestarter
                 client.SendTimeout = 3000;
                 client.ReceiveTimeout = 3000;
 
-                await client.ConnectAsync(app.ClientIP, 2024, cancellationToken);
+                await client.ConnectAsync(app.ClientIP, _appPort, cancellationToken);
 
                 using var stream = client.GetStream();
                 var serializer = new System.Runtime.Serialization.DataContractSerializer(typeof(AppStatusBatchRequest));
@@ -219,14 +225,18 @@ namespace AppRestarter
                     string restartPath = parts[2] ?? string.Empty;
                     bool isRunning = parts[3].Equals("Running", StringComparison.OrdinalIgnoreCase);
 
-                    bool pathMatch = !string.IsNullOrWhiteSpace(app.RestartPath) &&
-                                     string.Equals(app.RestartPath, restartPath, StringComparison.OrdinalIgnoreCase);
-                    bool processMatch = !string.IsNullOrWhiteSpace(app.ProcessName) &&
-                                        string.Equals(app.ProcessName, processName, StringComparison.OrdinalIgnoreCase);
-                    bool nameMatch = !string.IsNullOrWhiteSpace(app.Name) &&
-                                     string.Equals(app.Name, name, StringComparison.OrdinalIgnoreCase);
+                    // Most specific identifier wins: path, else process name, else name.
+                    // (Falling through to weaker ones would match unrelated apps sharing a process name.)
+                    bool match;
+                    if (!string.IsNullOrWhiteSpace(app.RestartPath))
+                        match = string.Equals(app.RestartPath, restartPath, StringComparison.OrdinalIgnoreCase);
+                    else if (!string.IsNullOrWhiteSpace(app.ProcessName))
+                        match = string.Equals(app.ProcessName, processName, StringComparison.OrdinalIgnoreCase);
+                    else
+                        match = !string.IsNullOrWhiteSpace(app.Name) &&
+                                string.Equals(app.Name, name, StringComparison.OrdinalIgnoreCase);
 
-                    if (pathMatch || processMatch || nameMatch)
+                    if (match)
                         return isRunning;
                 }
 
@@ -396,7 +406,7 @@ namespace AppRestarter
 
                 using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 using var client = new System.Net.Sockets.TcpClient();
-                await client.ConnectAsync(app.ClientIP, 2024, connectCts.Token); // TODO: Get port from settings
+                await client.ConnectAsync(app.ClientIP, _appPort, connectCts.Token);
                 client.SendTimeout = 6000;
                 using var stream = client.GetStream();
 
@@ -596,7 +606,7 @@ namespace AppRestarter
 
                 using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 using var client = new System.Net.Sockets.TcpClient();
-                await client.ConnectAsync(app.ClientIP, 2024, connectCts.Token); // TODO: Get port from settings
+                await client.ConnectAsync(app.ClientIP, _appPort, connectCts.Token);
                 client.SendTimeout = 6000;
                 using var stream = client.GetStream();
 

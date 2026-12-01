@@ -21,6 +21,7 @@ namespace AppRestarter
         [DataMember]
         public RemoteActionType ActionType { get; set; } = RemoteActionType.AppControl;
 
+        [DataMember]
         public string Name { get; set; }
         [DataMember]
         public string ProcessName { get; set; }

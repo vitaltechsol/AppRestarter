@@ -430,7 +430,7 @@ namespace AppRestarter
                     }
 
                     // Create a routine executor with logging
-                    var executor = new RoutineExecutor(_apps, AddToLog, _pcs, _remoteApps);
+                    var executor = new RoutineExecutor(_apps, AddToLog, _pcs, _remoteApps, _settings.AppPort);
 
                     // Execute the specific action based on type
                     switch (request.RoutineActionType)
