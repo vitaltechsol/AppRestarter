@@ -72,7 +72,7 @@ namespace AppRestarter
             _htmlFilePath = htmlFilePath;
         }
 
-        public void Start(int port = 8090)
+        public void Start(int port = 8090, string host = "+")
         {
             // If Start is called again for any reason, shut down the previous listener/sockets first.
             try { Stop(); } catch { }
@@ -83,7 +83,7 @@ namespace AppRestarter
             _serverCts = new CancellationTokenSource();
 
             _httpListener = new HttpListener();
-            _httpListener.Prefixes.Add($"http://+:{port}/");
+            _httpListener.Prefixes.Add($"http://{host}:{port}/");
 
             try
             {
