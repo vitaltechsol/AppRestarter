@@ -909,17 +909,7 @@ namespace AppRestarter
                 if (start && !string.IsNullOrWhiteSpace(app.RestartPath) && !isAppRunning)
                 {
                     AddToLog($"Starting {app.Name}");
-                    var startInfo = new ProcessStartInfo
-                    {
-                        FileName = app.RestartPath,
-                        WorkingDirectory = System.IO.Path.GetDirectoryName(app.RestartPath),
-                        UseShellExecute = true,
-                    };
-
-                    if (app.StartMinimized)
-                        startInfo.WindowStyle = ProcessWindowStyle.Minimized;
-
-                    var process = Process.Start(startInfo);
+                    var process = AppLauncher.Start(app);
 
                     if (app.StartMinimized)
                     {

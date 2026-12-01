@@ -11,7 +11,7 @@
     <ApplicationIcon>apprestarter.ico</ApplicationIcon>
     <Version>1.12.0</Version>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <DefaultItemExcludes>$(DefaultItemExcludes);VitalTechSol.AutoUpdater\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);VitalTechSol.AutoUpdater\**;AppRestarter.Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">

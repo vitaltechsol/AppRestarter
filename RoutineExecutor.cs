@@ -259,17 +259,9 @@ namespace AppRestarter
                              {
                                  await SendRemoteAppControlAsync(app, startRequested: true, stopRequested: false);
                              }
-                             else if (!string.IsNullOrWhiteSpace(app.RestartPath))
+                             else
                              {
-                                 var startInfo = new System.Diagnostics.ProcessStartInfo
-                                 {
-                                     FileName = app.RestartPath,
-                                     WorkingDirectory = System.IO.Path.GetDirectoryName(app.RestartPath),
-                                     UseShellExecute = true,
-                                 };
-                                 if (app.StartMinimized)
-                                     startInfo.WindowStyle = System.Diagnostics.ProcessWindowStyle.Minimized;
-                                 System.Diagnostics.Process.Start(startInfo);
+                                 AppLauncher.Start(app);
                              }
                              break;
                          case ActionType.Stop:
@@ -289,20 +281,7 @@ namespace AppRestarter
                              }
                              else
                              {
-                                 await ProcessTerminator.StopAsync(app, log: null);
-                                 await Task.Delay(2000, cancellationToken);
-                                 if (!string.IsNullOrWhiteSpace(app.RestartPath))
-                                 {
-                                     var startInfo = new System.Diagnostics.ProcessStartInfo
-                                     {
-                                         FileName = app.RestartPath,
-                                         WorkingDirectory = System.IO.Path.GetDirectoryName(app.RestartPath),
-                                         UseShellExecute = true,
-                                     };
-                                     if (app.StartMinimized)
-                                         startInfo.WindowStyle = System.Diagnostics.ProcessWindowStyle.Minimized;
-                                     System.Diagnostics.Process.Start(startInfo);
-                                 }
+                                 await AppLauncher.RestartAsync(app, cancellationToken: cancellationToken);
                              }
                              break;
                          case ActionType.KeyboardShortcut:
