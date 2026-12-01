@@ -171,7 +171,7 @@ namespace AppRestarter
             switch (targetType)
             {
                 case TargetType.App:
-                    foreach (var item in BuildAppTargets())
+                    foreach (var item in AppTargets.Build(_apps, _pcs, _remoteApps))
                         cboTarget.Items.Add(item);
                     break;
                 case TargetType.PC:
@@ -185,10 +185,7 @@ namespace AppRestarter
             }
 
             // Widen the dropdown list so the full "Name (PC)" text is visible
-            var maxWidth = cboTarget.Width;
-            foreach (var item in cboTarget.Items)
-                maxWidth = Math.Max(maxWidth, TextRenderer.MeasureText(item.ToString(), cboTarget.Font).Width + SystemInformation.VerticalScrollBarWidth + 8);
-            cboTarget.DropDownWidth = maxWidth;
+            AppTargets.FitDropDownWidth(cboTarget);
 
             // Try to select existing target
             if (!string.IsNullOrWhiteSpace(StepData.Action.TargetId))
@@ -204,52 +201,10 @@ namespace AppRestarter
             }
         }
 
-        // Local apps + remote app references. Legacy _apps mirrors of remote apps
-        // (ClientIP set and backed by a remote reference) are skipped to avoid duplicates.
-        private List<TargetItem> BuildAppTargets()
-        {
-            var items = new List<TargetItem>();
-
-            foreach (var app in _apps)
-            {
-                if (string.IsNullOrWhiteSpace(app.ClientIP))
-                {
-                    items.Add(new TargetItem(app.Name, $"{app.Name} (This PC)"));
-                    continue;
-                }
-
-                var pc = _pcs.FirstOrDefault(p => string.Equals(p.IP?.Trim(), app.ClientIP.Trim(), StringComparison.OrdinalIgnoreCase));
-                bool isReference = _remoteApps.Any(r =>
-                    string.Equals(r.CachedName, app.Name, StringComparison.OrdinalIgnoreCase) &&
-                    (r.Id == app.Id || (pc != null && r.PcId == pc.Id)));
-                if (!isReference)
-                    items.Add(new TargetItem(app.Name, $"{app.Name} ({pc?.Name ?? app.ClientIP})"));
-            }
-
-            foreach (var r in _remoteApps)
-            {
-                if (string.IsNullOrWhiteSpace(r.CachedName)) continue;
-                var pcName = _pcs.FirstOrDefault(p => p.Id == r.PcId)?.Name ?? r.CachedPcName ?? "Unknown PC";
-                items.Add(new TargetItem(r.CachedName, $"{r.CachedName} ({pcName})"));
-            }
-
-            return items
-                .GroupBy(i => i.ToString(), StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
-                .OrderBy(i => i.ToString(), StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
 
         private string GetSelectedTargetName() =>
             (cboTarget.SelectedItem as TargetItem)?.Name ?? "";
 
-        private sealed class TargetItem
-        {
-            public string Name { get; }
-            private readonly string _display;
-            public TargetItem(string name, string display) { Name = name; _display = display; }
-            public override string ToString() => _display;
-        }
 
         private void cboActionType_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -299,7 +254,7 @@ namespace AppRestarter
 
         private void btnAddWait_Click(object sender, EventArgs e)
         {
-            using var dlg = new AddEditWaitConditionForm(null, _apps, _pcs, _groups);
+            using var dlg = new AddEditWaitConditionForm(null, _apps, _pcs, _groups, _remoteApps);
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 StepData.WaitConditions.Add(dlg.Condition);
@@ -313,7 +268,7 @@ namespace AppRestarter
                 return;
 
             var condition = StepData.WaitConditions[lstWaitConditions.SelectedIndex];
-            using var dlg = new AddEditWaitConditionForm(condition, _apps, _pcs, _groups);
+            using var dlg = new AddEditWaitConditionForm(condition, _apps, _pcs, _groups, _remoteApps);
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 StepData.WaitConditions[lstWaitConditions.SelectedIndex] = dlg.Condition;
