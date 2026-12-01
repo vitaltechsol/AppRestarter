@@ -73,6 +73,9 @@ namespace AppRestarter
         private void LoadWaitConditions()
         {
             lstWaitConditions.DataSource = null;
+            if (StepData.WaitConditions != null)
+                foreach (var wc in StepData.WaitConditions)
+                    wc.AppDisplayName = AppTargets.DisplayName(wc.AppId, _apps, _pcs, _remoteApps);
             if (StepData.WaitConditions == null || StepData.WaitConditions.Count == 0)
             {
                 lstWaitConditions.Items.Clear();
@@ -192,7 +195,7 @@ namespace AppRestarter
             {
                 for (int i = 0; i < cboTarget.Items.Count; i++)
                 {
-                    if (cboTarget.Items[i] is TargetItem item && item.Name == StepData.Action.TargetId)
+                    if (cboTarget.Items[i] is TargetItem item && item.Value == StepData.Action.TargetId)
                     {
                         cboTarget.SelectedIndex = i;
                         break;
@@ -202,8 +205,8 @@ namespace AppRestarter
         }
 
 
-        private string GetSelectedTargetName() =>
-            (cboTarget.SelectedItem as TargetItem)?.Name ?? "";
+        private string GetSelectedTargetValue() =>
+            (cboTarget.SelectedItem as TargetItem)?.Value ?? "";
 
 
         private void cboActionType_SelectedIndexChanged(object sender, EventArgs e)
@@ -405,7 +408,7 @@ namespace AppRestarter
                 _ => TargetType.App
             };
 
-            StepData.Action.TargetId = GetSelectedTargetName();
+            StepData.Action.TargetId = GetSelectedTargetValue();
             StepData.Action.Keys = txtKeys.Text;
             StepData.Action.ClickX = (int)numClickX.Value;
             StepData.Action.ClickY = (int)numClickY.Value;
@@ -494,7 +497,7 @@ namespace AppRestarter
                         2 => TargetType.Group,
                         _ => TargetType.App
                     },
-                    TargetId = GetSelectedTargetName(),
+                    TargetId = GetSelectedTargetValue(),
                     Keys = txtKeys.Text,
                     ClickX = (int)numClickX.Value,
                     ClickY = (int)numClickY.Value,

@@ -1152,8 +1152,6 @@ namespace AppRestarter
                     r.CachedProcessName != match.ProcessName ||
                     r.CachedRestartPath != match.RestartPath)
                 {
-                    string oldName = r.CachedName;
-
                     r.CachedName        = match.Name;
                     r.CachedProcessName = match.ProcessName;
                     r.CachedRestartPath = match.RestartPath;
@@ -1167,33 +1165,7 @@ namespace AppRestarter
                         appEntry.RestartPath = match.RestartPath;
                     }
 
-                    // Propagate the rename into any routine steps that reference the old name
-                    if (!string.IsNullOrWhiteSpace(oldName) && oldName != match.Name)
-                    {
-                        bool routineChanged = false;
-                        foreach (var routine in _routines)
-                        {
-                            foreach (var step in routine.Steps)
-                            {
-                                if (step.Action?.TargetType == Models.TargetType.App &&
-                                    string.Equals(step.Action.TargetId, oldName, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    step.Action.TargetId = match.Name;
-                                    routineChanged = true;
-                                }
-                                foreach (var wc in step.WaitConditions)
-                                {
-                                    if (string.Equals(wc.AppId, oldName, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        wc.AppId = match.Name;
-                                        routineChanged = true;
-                                    }
-                                }
-                            }
-                        }
-                        if (routineChanged)
-                            SaveRoutines();
-                    }
+                    // Routines reference apps by ID, so a rename needs no routine update.
                 }
             }
 
@@ -1213,6 +1185,33 @@ namespace AppRestarter
             public string Name        { get; set; }
             public string ProcessName { get; set; }
             public string RestartPath { get; set; }
+        }
+
+        /// <summary>
+        /// One-time migration: routines that reference apps by name (steps and wait conditions)
+        /// are rewritten to reference app IDs so renames don't break them.
+        /// </summary>
+        private void MigrateRoutineAppReferences()
+        {
+            if (!AppTargets.MigrateRoutineReferences(_routines, _apps, _pcs, _remoteApps))
+                return;
+
+            try
+            {
+                var dir = AppDomain.CurrentDomain.BaseDirectory;
+                var path = System.IO.Path.Combine(dir, "routines.xml");
+                var backup = System.IO.Path.Combine(dir, "routines.pre-id-migration-backup.xml");
+                if (System.IO.File.Exists(path) && !System.IO.File.Exists(backup))
+                    System.IO.File.Copy(path, backup);
+            }
+            catch (Exception ex)
+            {
+                AddToLog($"Warning: could not back up routines before migration: {ex.Message}");
+            }
+
+            SaveRoutines();
+            SaveApplicationsToXml(); // persist any app IDs generated on load
+            AddToLog("Routine app references migrated to IDs.");
         }
 
         // ---- One-time migration: raw ClientIP / RemoteHost → UUID references ----

@@ -298,7 +298,7 @@ namespace AppRestarter
 
             try
             {
-                var executor = new RoutineExecutor(_apps, AddToLog);
+                var executor = new RoutineExecutor(_apps, AddToLog, _pcs, _remoteApps);
                 var cts = new CancellationTokenSource();
 
                 // Execute routine in background

@@ -12,6 +12,8 @@ namespace AppRestarter
     {
         private readonly List<ApplicationDetails> _applications;
         private readonly Action<string> _log;
+        private readonly List<PcInfo> _pcs;
+        private readonly List<RemoteAppReference> _remoteApps;
 
         // Win32 API imports for keyboard and mouse input
         [DllImport("user32.dll")]
@@ -71,10 +73,13 @@ namespace AppRestarter
             public int Y;
         }
 
-        public RoutineExecutor(List<ApplicationDetails> applications, Action<string> log = null)
+        public RoutineExecutor(List<ApplicationDetails> applications, Action<string> log = null,
+            List<PcInfo> pcs = null, List<RemoteAppReference> remoteApps = null)
         {
             _applications = applications;
             _log = log;
+            _pcs = pcs ?? new List<PcInfo>();
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
         }
 
         public async Task ExecuteRoutineAsync(Routine routine, CancellationToken cancellationToken = default)
@@ -105,7 +110,7 @@ namespace AppRestarter
              }
              else if (wait.Type == WaitType.AppRunning)
              {
-                 var app = _applications.FirstOrDefault(a => a.Name == wait.AppId);
+                 var app = AppTargets.Resolve(wait.AppId, _applications, _pcs, _remoteApps);
                  if (app != null)
                  {
                      int checkIntervalMs = 1000;
@@ -125,7 +130,7 @@ namespace AppRestarter
 
                          if (timeoutMs > 0 && totalWaitedMs >= timeoutMs)
                          {
-                             throw new TimeoutException($"Timed out waiting for app {wait.AppId} to run.");
+                             throw new TimeoutException($"Timed out waiting for app {app.Name} to run.");
                          }
 
                          await Task.Delay(checkIntervalMs, cancellationToken);
@@ -238,7 +243,7 @@ namespace AppRestarter
         {
             if (action.TargetType == TargetType.App)
             {
-                 var app = _applications.FirstOrDefault(a => a.Name == action.TargetId);
+                 var app = AppTargets.Resolve(action.TargetId, _applications, _pcs, _remoteApps);
                  if (app != null)
                  {
                      switch (action.Type)

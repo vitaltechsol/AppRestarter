@@ -20,6 +20,7 @@ namespace AppRestarter
         private readonly List<GroupDetails> _groups;
         private readonly List<AppRestarter.Models.Routine> _routines;
         private readonly List<AppRestarter.Models.RemoteRoutineReference> _remoteRoutines;
+        private readonly List<AppRestarter.Models.RemoteAppReference> _remoteApps;
         private readonly AppSettings _settings;
         private readonly Action<string> _logAction;
         private HttpListener _httpListener;
@@ -47,8 +48,10 @@ namespace AppRestarter
             Action<string> logAction,
             string htmlFilePath,
             AppSettings settings,
-            Func<List<AppStatusManager.AppWebStatus>> statusProvider = null)
+            Func<List<AppStatusManager.AppWebStatus>> statusProvider = null,
+            List<AppRestarter.Models.RemoteAppReference> remoteApps = null)
         {
+            _remoteApps = remoteApps ?? new List<AppRestarter.Models.RemoteAppReference>();
             _apps = apps ?? throw new ArgumentNullException(nameof(apps));
             _pcs = pcs ?? throw new ArgumentNullException(nameof(pcs));
             _groups = groups ?? new List<GroupDetails>();
@@ -440,7 +443,7 @@ namespace AppRestarter
                         {
                             try
                             {
-                                var executor = new RoutineExecutor(_apps);
+                                var executor = new RoutineExecutor(_apps, null, _pcs, _remoteApps);
                                 await executor.ExecuteRoutineAsync(routine);
                                 _logAction($"Routine '{routine.Name}' completed.");
                             }

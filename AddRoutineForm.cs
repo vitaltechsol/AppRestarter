@@ -242,16 +242,20 @@ namespace AppRestarter
                 ? $"{step.WaitConditions.Count} wait(s), then "
                 : "";
 
+            var target = step.Action.TargetType == TargetType.App
+                ? AppTargets.DisplayName(step.Action.TargetId, _apps, _pcs, _remoteApps)
+                : step.Action.TargetId;
+
             var actionDesc = step.Action.Type switch
             {
-                ActionType.Start => $"Start {step.Action.TargetType} '{step.Action.TargetId}'",
-                ActionType.Restart => $"Restart {step.Action.TargetType} '{step.Action.TargetId}'",
-                ActionType.Stop => $"Stop {step.Action.TargetType} '{step.Action.TargetId}'",
+                ActionType.Start => $"Start {step.Action.TargetType} '{target}'",
+                ActionType.Restart => $"Restart {step.Action.TargetType} '{target}'",
+                ActionType.Stop => $"Stop {step.Action.TargetType} '{target}'",
                 ActionType.KeyboardShortcut => $"Send keys '{step.Action.Keys}'",
                 ActionType.ClickArea => !string.IsNullOrWhiteSpace(step.Description) 
                     ? step.Description 
                     : $"Click ({step.Action.ClickX}, {step.Action.ClickY})",
-                ActionType.Minimize => $"Minimize {step.Action.TargetType} '{step.Action.TargetId}'",
+                ActionType.Minimize => $"Minimize {step.Action.TargetType} '{target}'",
                 _ => "Unknown action"
             };
 

@@ -42,7 +42,14 @@ namespace AppRestarter.Models
     {
         public WaitType Type { get; set; }
         public int WaitTimeSeconds { get; set; }
+
+        /// <summary>ApplicationDetails.Id or RemoteAppReference.Id of the app to wait for (legacy files stored the app name).</summary>
         public string AppId { get; set; }
+
+        /// <summary>Display-only name for <see cref="AppId"/>; set by the UI, never persisted.</summary>
+        [System.Xml.Serialization.XmlIgnore]
+        public string AppDisplayName { get; set; }
+
         public int AppStartTimeoutSeconds { get; set; } // 0 means 'never' or stop routine
 
         public string Summary
@@ -54,7 +61,7 @@ namespace AppRestarter.Models
                     case WaitType.TimeDelay:
                         return $"Wait {WaitTimeSeconds} seconds";
                     case WaitType.AppRunning:
-                        return $"Wait for '{AppId}' to be running (timeout: {AppStartTimeoutSeconds}s)";
+                        return $"Wait for '{(string.IsNullOrWhiteSpace(AppDisplayName) ? AppId : AppDisplayName)}' to be running (timeout: {AppStartTimeoutSeconds}s)";
                     default:
                         return "Unknown wait";
                 }
@@ -71,6 +78,7 @@ namespace AppRestarter.Models
     public class RoutineAction
     {
         public ActionType Type { get; set; }
+        /// <summary>For App targets: ApplicationDetails.Id or RemoteAppReference.Id (legacy files stored the name). For PC/Group: the name.</summary>
         public string TargetId { get; set; }
         public TargetType TargetType { get; set; }
 

@@ -67,6 +67,7 @@ namespace AppRestarter
             LoadRemoteRoutines();
             LoadRemoteApps();
             MigrateToUuidReferences();
+            MigrateRoutineAppReferences();
 
             _autoUpdater = new AutoUpdater(
                 "https://api.github.com/repos/vitaltechsol/AppRestarter/releases/latest",
@@ -266,7 +267,8 @@ namespace AppRestarter
                      {
                          _statusManager.Refresh(force: true);
                          return _statusManager.BuildWebStatusSnapshot(_apps);
-                     });
+                     },
+                     remoteApps: _remoteApps);
                 _webServer.RestartRequested += (s, app) =>
                 {
                     if (!string.IsNullOrEmpty(app.ClientIP))

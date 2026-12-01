@@ -75,7 +75,7 @@ namespace AppRestarter
             {
                 for (int i = 0; i < cboTarget.Items.Count; i++)
                 {
-                    if (cboTarget.Items[i] is TargetItem item && item.Name == Condition.AppId)
+                    if (cboTarget.Items[i] is TargetItem item && item.Value == Condition.AppId)
                     {
                         cboTarget.SelectedIndex = i;
                         break;
@@ -120,7 +120,7 @@ namespace AppRestarter
             };
 
             Condition.WaitTimeSeconds = (int)numDuration.Value;
-            Condition.AppId = (cboTarget.SelectedItem as TargetItem)?.Name ?? "";
+            Condition.AppId = (cboTarget.SelectedItem as TargetItem)?.Value ?? "";
 
             // Set default timeout for AppRunning if not set
             if (Condition.Type == WaitType.AppRunning && Condition.AppStartTimeoutSeconds == 0)
