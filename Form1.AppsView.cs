@@ -545,8 +545,9 @@ namespace AppRestarter
                     ctxMenu.Items.Add(new ToolStripSeparator());
                     ctxMenu.Items.Add("Edit").Click += (ms, me) => EditApp(index);
                     // Move up to sort
-                    ctxMenu.Items.Add("Move up").Click += (ms, me) => MoveAppUp(index);
-                    ctxMenu.Items.Add("Move down").Click += (ms, me) => MoveAppDown(index);
+                    ctxMenu.Items.Add("Move to first").Click += (ms, me) => MoveAppWithinGroup(app, appsInGroup, 0);
+                    ctxMenu.Items.Add("Move up").Click += (ms, me) => MoveAppWithinGroup(app, appsInGroup, -1);
+                    ctxMenu.Items.Add("Move down").Click += (ms, me) => MoveAppWithinGroup(app, appsInGroup, 1);
                     ctxMenu.Items.Add(new ToolStripSeparator());
                     string enableDisableText = app.Enabled ? "Disable" : "Enable";
                     ctxMenu.Items.Add(enableDisableText).Click += (ms, me) => ToggleAppEnabled(index);
@@ -617,51 +618,48 @@ namespace AppRestarter
             _statusManager.Refresh();
         }
 
-        // MOVE UP 
-        private void MoveAppUp(int index)
+        // MOVE (group-aware): moves relative to the neighbouring app in the same displayed group,
+        // not the neighbouring entry in the global list (which may belong to another group).
+        private void MoveAppWithinGroup(ApplicationDetails app, List<ApplicationDetails> groupApps, int direction)
         {
             try
             {
-                if (index <= 0 || index >= _apps.Count)
-                    return;
+                var pos = groupApps.IndexOf(app);
+                if (pos < 0) return;
 
-                // swap in-memory list (SaveApplicationsToXml will persist this order to XML)
-                var tmp = _apps[index - 1];
-                _apps[index - 1] = _apps[index];
-                _apps[index] = tmp;
+                ApplicationDetails target;
+                bool placeBefore;
+                if (direction < 0)          // up
+                {
+                    if (pos == 0) return;
+                    target = groupApps[pos - 1];
+                    placeBefore = true;
+                }
+                else if (direction > 0)     // down
+                {
+                    if (pos == groupApps.Count - 1) return;
+                    target = groupApps[pos + 1];
+                    placeBefore = false;
+                }
+                else                        // first
+                {
+                    if (pos == 0) return;
+                    target = groupApps[0];
+                    placeBefore = true;
+                }
+
+                _apps.Remove(app);
+                var targetIndex = _apps.IndexOf(target);
+                _apps.Insert(placeBefore ? targetIndex : targetIndex + 1, app);
 
                 SaveApplicationsToXml();
                 UpdateAppList();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error moving app up: " + ex.Message);
+                MessageBox.Show("Error moving app: " + ex.Message);
             }
         }
-
-
-        // MOVE Down 
-        private void MoveAppDown(int index)
-        {
-            try
-            {
-                if (index < 0 || index == _apps.Count -1)
-                    return;
-
-                // swap in-memory list (SaveApplicationsToXml will persist this order to XML)
-                var tmp = _apps[index + 1];
-                _apps[index + 1] = _apps[index];
-                _apps[index] = tmp;
-
-                SaveApplicationsToXml();
-                UpdateAppList();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error moving app up: " + ex.Message);
-            }
-        }
-
 
         // ---------- APPS: EDIT / STOP / AUTO-START / GROUPS ----------
 
