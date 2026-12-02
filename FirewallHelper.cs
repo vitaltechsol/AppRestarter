@@ -12,7 +12,7 @@ namespace AppRestarter
         // Written once both rules are confirmed. Checked on every subsequent startup
         // so we skip the expensive netsh process spawns entirely.
         private static readonly string FlagFile = Path.Combine(
-            AppDomain.CurrentDomain.BaseDirectory, "firewall_configured.flag");
+            AppDomain.CurrentDomain.BaseDirectory, "firewall_configured_v2.flag");
 
         /// <summary>
         /// Ensures inbound firewall rules exist for AppRestarter's TCP and UDP ports.
@@ -25,8 +25,12 @@ namespace AppRestarter
 
             try
             {
-                bool tcpOk = TcpRuleExists();
-                if (!tcpOk)
+                // Rules with these names may exist from older builds with different ports,
+                // so always replace them rather than trusting the name.
+                RunNetsh($"advfirewall firewall delete rule name=\"{RuleNameTcp}\"");
+                RunNetsh($"advfirewall firewall delete rule name=\"{RuleNameUdp}\"");
+
+                bool tcpOk = false;
                 {
                     int code = RunNetsh(
                         $"advfirewall firewall add rule name=\"{RuleNameTcp}\" " +
@@ -40,8 +44,7 @@ namespace AppRestarter
                         log?.Invoke("Firewall: Could not add TCP rule (run as administrator to configure automatically).");
                 }
 
-                bool udpOk = UdpRuleExists();
-                if (!udpOk)
+                bool udpOk = false;
                 {
                     int code = RunNetsh(
                         $"advfirewall firewall add rule name=\"{RuleNameUdp}\" " +
