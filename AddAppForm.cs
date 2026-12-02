@@ -195,6 +195,8 @@ namespace AppRestarter
             _cboRemoteApp.SelectedIndex = 0;
             _cboRemoteApp.Enabled = false;
 
+            int requestId = ++_remoteLoadId;
+
             System.Threading.ThreadPool.QueueUserWorkItem(_ =>
             {
                 List<RemoteAppDto> list = null;
@@ -208,8 +210,14 @@ namespace AppRestarter
                 }
                 catch (Exception ex) { error = ex.Message; }
 
-                this.Invoke((Action)(() =>
+                // The dialog may have been closed (or the PC changed) while the request was in flight.
+                if (IsDisposed || !IsHandleCreated) return;
+
+                try
                 {
+                this.BeginInvoke((Action)(() =>
+                {
+                    if (IsDisposed || requestId != _remoteLoadId) return;
                     _cboRemoteApp.Items.Clear();
                     if (error != null)
                     {
@@ -231,8 +239,12 @@ namespace AppRestarter
                     _cboRemoteApp.SelectedIndex = 0;
                     _cboRemoteApp.Enabled = true;
                 }));
+                }
+                catch (InvalidOperationException) { }  // handle destroyed between the check and the call
             });
         }
+
+        private int _remoteLoadId;
 
         private void InitializePcDropdown(string selectedIp)
         {
