@@ -12,6 +12,7 @@ namespace AppRestarter.Tests;
 /// <summary>
 /// The HTTP API behind the web UI, run against a real WebServer bound to 127.0.0.1.
 /// </summary>
+[Collection("Network")]
 public class WebServerTests : IDisposable
 {
     private readonly TestProcessHost _host = new();
@@ -36,7 +37,8 @@ public class WebServerTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var s in _servers) s.Stop();
+        // bounded: a stuck listener must never hang the whole test run
+        foreach (var s in _servers) Task.Run(s.Stop).Wait(5000);
         foreach (var f in _fakePcs) f.Dispose();
         _http.Dispose();
         _host.Dispose();
@@ -502,14 +504,29 @@ public class WebServerTests : IDisposable
             new AppStatusManager.AppWebStatus { Name = "A", Color = "red" },
         });
         using var ws = new ClientWebSocket();
+        ws.Options.Proxy = null; // never route a loopback socket through a system/IDE proxy
         using var cts = new CancellationTokenSource(5000);
 
-        await ws.ConnectAsync(new Uri(url.Replace("http://", "ws://") + "/ws"), cts.Token);
-        var buf = new byte[4096];
-        var result = await ws.ReceiveAsync(buf, cts.Token);
+        try
+        {
+            await ws.ConnectAsync(new Uri(url.Replace("http://", "ws://") + "/ws"), cts.Token);
+            var buf = new byte[4096];
+            var result = await ws.ReceiveAsync(buf, cts.Token);
 
-        var doc = JsonDocument.Parse(Encoding.UTF8.GetString(buf, 0, result.Count));
-        Assert.Equal("red", doc.RootElement[0].GetProperty("Color").GetString());
+            var doc = JsonDocument.Parse(Encoding.UTF8.GetString(buf, 0, result.Count));
+            Assert.Equal("red", doc.RootElement[0].GetProperty("Color").GetString());
+        }
+        finally
+        {
+            // Leave the server's receive loop cleanly and never let teardown wait on the socket.
+            try
+            {
+                using var closeCts = new CancellationTokenSource(1000);
+                await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "done", closeCts.Token);
+            }
+            catch { }
+            ws.Abort();
+        }
     }
 
     [Fact]

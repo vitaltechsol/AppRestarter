@@ -299,14 +299,7 @@ namespace AppRestarter
                     AddToLog($"Remote PC RESTART requested for IP {targetIp ?? "(null)"}.");
 
                     // 1) Select only apps that belong to this PC AND are not AppRestarter itself
-                    var targetApps = _apps
-                        .Where(app =>
-                            !IsAppRestarterSelf(app) &&
-                            (
-                                string.IsNullOrWhiteSpace(app.ClientIP) ||  // local apps on this machine
-                                string.Equals(app.ClientIP, targetIp, StringComparison.OrdinalIgnoreCase)
-                            ))
-                        .ToList();
+                    var targetApps = RemoteCommandHandler.SelectAppsForPcPower(_apps, targetIp);
 
                     AddToLog($"Stopping {targetApps.Count} app(s) for this PC before restart.");
 
@@ -349,14 +342,7 @@ namespace AppRestarter
                     AddToLog($"Remote PC SHUTDOWN requested for IP {targetIp ?? "(null)"}.");
 
                     // 1) Select only apps that belong to this PC AND are not AppRestarter itself
-                    var targetApps = _apps
-                        .Where(app =>
-                            !IsAppRestarterSelf(app) &&
-                            (
-                                string.IsNullOrWhiteSpace(app.ClientIP) ||
-                                string.Equals(app.ClientIP, targetIp, StringComparison.OrdinalIgnoreCase)
-                            ))
-                        .ToList();
+                    var targetApps = RemoteCommandHandler.SelectAppsForPcPower(_apps, targetIp);
 
                     AddToLog($"Stopping {targetApps.Count} app(s) for this PC before shutdown.");
 
@@ -397,37 +383,10 @@ namespace AppRestarter
                 {
                     AddToLog($"Executing routine action '{request.RoutineActionType}' for app '{request.AppName}'");
 
-                    // Resolve target app from local config when possible, but do not require name parity.
-                    var app = _apps.FirstOrDefault(a =>
-                        !string.IsNullOrWhiteSpace(request.AppName) &&
-                        string.Equals(a.Name, request.AppName, StringComparison.OrdinalIgnoreCase));
-
-                    if (app == null)
-                    {
-                        app = _apps.FirstOrDefault(a =>
-                            !string.IsNullOrWhiteSpace(request.ProcessName) &&
-                            string.Equals(a.ProcessName, request.ProcessName, StringComparison.OrdinalIgnoreCase));
-                    }
-
-                    if (app == null)
-                    {
-                        app = _apps.FirstOrDefault(a =>
-                            !string.IsNullOrWhiteSpace(request.RestartPath) &&
-                            string.Equals(a.RestartPath, request.RestartPath, StringComparison.OrdinalIgnoreCase));
-                    }
-
-                    if (app == null)
-                    {
-                        app = new ApplicationDetails
-                        {
-                            Name = string.IsNullOrWhiteSpace(request.AppName) ? (request.ProcessName ?? "RemoteRoutineApp") : request.AppName,
-                            ProcessName = request.ProcessName,
-                            RestartPath = request.RestartPath,
-                            StartMinimized = request.StartMinimized
-                        };
-
+                    // Only apps of THIS PC are candidates (a remote mirror would forward the action elsewhere).
+                    var app = RemoteCommandHandler.ResolveRoutineActionApp(request, _apps, out var foundInConfig);
+                    if (!foundInConfig)
                         AddToLog($"App '{request.AppName}' not found in local configuration; using request details.");
-                    }
 
                     // Create a routine executor with logging
                     var executor = new RoutineExecutor(_apps, AddToLog, _pcs, _remoteApps, _settings.AppPort);

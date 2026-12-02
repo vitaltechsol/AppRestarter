@@ -29,89 +29,21 @@ namespace AppRestarter
             try
             {
                 string configPath = getXMLConfigPath();
-                string settingsPath = getSettingsXMLConfigPath();
 
-                if (!System.IO.File.Exists(configPath))
+                var config = AppConfigStore.Load(configPath, new AppSettings());
+                if (config == null)
                 {
-                    AddToLog("Applications.xml not found. Will create new XML");
-                    return;
-                }
-
-                var doc = XDocument.Load(configPath);
-                var root = doc.Root;
-                if (root == null)
-                {
-                    AddToLog("Applications.xml is empty or invalid.");
+                    AddToLog(System.IO.File.Exists(configPath)
+                        ? "Applications.xml is empty or invalid."
+                        : "Applications.xml not found. Will create new XML");
                     return;
                 }
 
                 _apps.Clear();
+                _apps.AddRange(config.Apps);
+                _groups = config.Groups;
 
-                var applicationsElement = root.Element("Applications");
-                if (applicationsElement != null)
-                {
-                    foreach (XElement applicationElement in applicationsElement.Elements("Application"))
-                    {
-                        // Load groups - support both old single GroupName and new multiple Groups
-                        var groupNames = new List<string>();
-
-                        // Check for old single GroupName element (backward compatibility)
-                        var oldGroupName = applicationElement.Element("GroupName")?.Value;
-                        if (!string.IsNullOrWhiteSpace(oldGroupName))
-                        {
-                            groupNames.Add(oldGroupName);
-                        }
-
-                        // Check for new Groups element with multiple Group children
-                        var groupsElement = applicationElement.Element("Groups");
-                        if (groupsElement != null)
-                        {
-                            foreach (var groupEl in groupsElement.Elements("Group"))
-                            {
-                                var groupName = groupEl.Value;
-                                if (!string.IsNullOrWhiteSpace(groupName) && 
-                                    !groupNames.Contains(groupName, StringComparer.OrdinalIgnoreCase))
-                                {
-                                    groupNames.Add(groupName);
-                                }
-                            }
-                        }
-
-                        var rawId = applicationElement.Element("Id")?.Value;
-                        ApplicationDetails app = new ApplicationDetails
-                        {
-                            Id = string.IsNullOrWhiteSpace(rawId) ? Guid.NewGuid().ToString() : rawId,
-                            Name = applicationElement.Element("Name")?.Value ?? "",
-                            ProcessName = applicationElement.Element("ProcessName")?.Value ?? "",
-                            RestartPath = applicationElement.Element("RestartPath")?.Value,
-                            // ClientIP kept for migration: MigrateRemoteApps() will move these to remote-apps.xml
-                            ClientIP = applicationElement.Element("ClientIP")?.Value,
-                            AutoStart = bool.TryParse(applicationElement.Element("AutoStart")?.Value, out var autoStart) && autoStart,
-                            AutoStartDelayInSeconds = int.TryParse(applicationElement.Element("AutoStartDelayInSeconds")?.Value, out var delay) ? delay : 0,
-                            NoWarn = bool.TryParse(applicationElement.Element("NoWarn")?.Value, out var noWarn) && noWarn,
-                            StartMinimized = bool.TryParse(applicationElement.Element("StartMinimized")?.Value, out var startMinimized) && startMinimized,
-                            GroupName = oldGroupName ?? "", // Keep for backward compatibility
-                            GroupNames = groupNames,
-                            Enabled = bool.TryParse(applicationElement.Element("Enabled")?.Value, out var enabled) ? enabled : true
-                        };
-
-                        _apps.Add(app);
-                    }
-                }
-
-                _groups = GroupManager.LoadGroupDetails(root);
-
-                if (System.IO.File.Exists(settingsPath))
-                {
-                    var settingsDoc = XDocument.Load(settingsPath);
-                    var settingsRoot = settingsDoc.Root;
-                    if (settingsRoot != null)
-                    {
-                        _settings.AppPort = int.TryParse(settingsRoot.Element("AppPort")?.Value, out var appPort) ? appPort : _settings.AppPort;
-                        _settings.BaseFontSize = float.TryParse(settingsRoot.Element("BaseFontSize")?.Value, out var baseFontSize) ? baseFontSize : _settings.BaseFontSize;
-                        _timeout = int.TryParse(settingsRoot.Element("TimeoutMs")?.Value, out var timeoutMs) ? timeoutMs : _timeout;
-                    }
-                }
+                AppConfigStore.ApplyLegacySettingsFile(getSettingsXMLConfigPath(), _settings, ref _timeout);
             }
             catch (Exception ex)
             {
@@ -1215,7 +1147,6 @@ namespace AppRestarter
         /// </summary>
         private void MigrateToUuidReferences()
         {
-            bool anyChange = false;
 
             // Backup applications.xml once before any migration changes are written.
             try
@@ -1233,76 +1164,11 @@ namespace AppRestarter
                 AddToLog($"Warning: could not create migration backup: {ex.Message}");
             }
 
-            // 1. Ensure every PcInfo has a stable UUID
-            if (_pcs.Any(p => string.IsNullOrWhiteSpace(p.Id)))
-            {
-                foreach (var pc in _pcs.Where(p => string.IsNullOrWhiteSpace(p.Id)))
-                    pc.Id = Guid.NewGuid().ToString();
-                anyChange = true;
-            }
+            var migration = UuidMigration.Run(_pcs, _apps, _remoteRoutines, _remoteApps);
 
-            // 2. Migrate RemoteRoutineReference.RemoteHost (IP) → PcId.
-            foreach (var rr in _remoteRoutines.Where(r => string.IsNullOrWhiteSpace(r.PcId)))
-            {
-                if (string.IsNullOrWhiteSpace(rr.RemoteHost)) continue;
+            if (migration.RemoteAppsAdded) SaveRemoteApps();
 
-                var pc = _pcs.FirstOrDefault(p => string.Equals(p.IP, rr.RemoteHost, StringComparison.OrdinalIgnoreCase));
-                if (pc == null)
-                {
-                    // Auto-create a PcInfo entry so the UUID reference is valid.
-                    pc = new PcInfo { Id = Guid.NewGuid().ToString(), Name = rr.RemoteHost, IP = rr.RemoteHost, Enabled = true };
-                    _pcs.Add(pc);
-                }
-                rr.PcId = pc.Id;
-                rr.CachedPcName = pc.Name;
-                anyChange = true;
-            }
-
-            // 3. Create RemoteAppReference shadow entries for apps with ClientIP.
-            // The app is NOT removed from _apps here — it remains as the working fallback
-            // via the existing TCP path until its RemoteAppId is resolved (remote PC comes
-            // online). Once resolved, the app will be removed from _apps and shown in the
-            // remote-apps section instead.
-            var remoteAppsInXml = _apps.Where(a => !string.IsNullOrWhiteSpace(a.ClientIP)).ToList();
-            if (remoteAppsInXml.Count > 0)
-            {
-                foreach (var app in remoteAppsInXml)
-                {
-                    var pc = _pcs.FirstOrDefault(p => string.Equals(p.IP, app.ClientIP, StringComparison.OrdinalIgnoreCase));
-                    if (pc == null)
-                    {
-                        pc = new PcInfo { Id = Guid.NewGuid().ToString(), Name = app.ClientIP, IP = app.ClientIP, Enabled = true };
-                        _pcs.Add(pc);
-                    }
-
-                    // Only add if not already tracked (avoid duplicates on repeated startups).
-                    // Use Name for matching — ProcessName is empty for many apps and would
-                    // cause all empty-ProcessName apps on the same PC to collapse into one entry.
-                    bool alreadyTracked = _remoteApps.Any(r =>
-                        r.PcId == pc.Id &&
-                        string.Equals(r.CachedName, app.Name, StringComparison.OrdinalIgnoreCase));
-
-                    if (!alreadyTracked)
-                    {
-                        _remoteApps.Add(new AppRestarter.Models.RemoteAppReference
-                        {
-                            PcId = pc.Id,
-                            CachedPcName = pc.Name,
-                            // RemoteAppId stays null until the remote PC is online and UUID is resolved.
-                            RemoteAppId = null,
-                            CachedName = app.Name,
-                            CachedProcessName = app.ProcessName,
-                            CachedRestartPath = app.RestartPath,
-                            LastUpdated = DateTime.Now
-                        });
-                        anyChange = true;
-                    }
-                }
-
-                if (anyChange) SaveRemoteApps();
-            }
-
-            if (anyChange)
+            if (migration.AnyChange)
             {
                 SaveApplicationsToXml();
                 SaveRemoteRoutines();
@@ -1311,4 +1177,3 @@ namespace AppRestarter
         }
     }
 }
-

@@ -533,7 +533,7 @@ namespace AppRestarter
 
         // ----------------- TCP SERVER HELPERS -----------------
 
-        public void HandleAppStatusBatchReceived(NetworkStream stream, AppStatusBatchRequest batchRequest)
+        public void HandleAppStatusBatchReceived(System.IO.Stream stream, AppStatusBatchRequest batchRequest)
         {
             if (stream == null || batchRequest?.Apps == null)
                 return;

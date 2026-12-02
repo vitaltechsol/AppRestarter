@@ -83,7 +83,7 @@ public class RoutineAutoStartTests : IDisposable
 }
 
 /// <summary>LAN discovery protocol (UDP). Uses the real discovery port on loopback.</summary>
-[Collection("DiscoveryPort")]
+[Collection("Network")]
 public class PcDiscoveryTests
 {
     [Fact]

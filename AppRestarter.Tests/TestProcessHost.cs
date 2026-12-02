@@ -67,3 +67,13 @@ public sealed class TestProcessHost : IDisposable
         try { System.IO.Directory.Delete(Directory, true); } catch { }
     }
 }
+
+/// <summary>
+/// Creating a WinForms Control on a test thread installs a WindowsFormsSynchronizationContext there.
+/// With no message pump, every later `await` on that thread never resumes (the test hangs).
+/// Create it on a pool thread instead.
+/// </summary>
+public static class TestControl
+{
+    public static Control Create() => Task.Run(() => new Control()).GetAwaiter().GetResult();
+}

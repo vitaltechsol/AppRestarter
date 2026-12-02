@@ -12,7 +12,7 @@ namespace AppRestarter.Tests;
 public class RemoteStatusTests : IDisposable
 {
     private readonly TestProcessHost _host = new();
-    private readonly Control _control = new();
+    private readonly Control _control = TestControl.Create();
     private readonly List<ApplicationDetails> _localApps = new();
     private readonly AppStatusManager _manager;
 
