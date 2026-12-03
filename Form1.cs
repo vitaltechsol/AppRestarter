@@ -32,16 +32,18 @@ namespace AppRestarter
         private readonly List<PcInfo> _pcs = new();
         private List<AppRestarter.Models.Routine> _routines = new List<AppRestarter.Models.Routine>();
         private List<AppRestarter.Models.RemoteRoutineReference> _remoteRoutines = new List<AppRestarter.Models.RemoteRoutineReference>();
+        private List<AppRestarter.Models.RemoteAppReference> _remoteApps = new List<AppRestarter.Models.RemoteAppReference>();
         private AppSettings _settings;
         private WebServer _webServer;
-        private TcpListener server;
-        private volatile bool _serverRunning = true;
+        private RemoteCommandServer _commandServer;
         private int _timeout = 8000;
         private bool VerboseLogging { get; set; } = false;
         private readonly string exeDir = Path.GetDirectoryName(Application.ExecutablePath);
 
         // NEW: all app status logic moved out of Form1/AppView into this manager
         private AppStatusManager _statusManager;
+
+        private PcDiscoveryService _discoveryService;
 
         private AutoUpdater _autoUpdater;
 
@@ -51,6 +53,7 @@ namespace AppRestarter
             this.FormClosing += MainForm_FormClosing;
 
             ApplyDarkTheme();
+            MakeNavButtonsCircular();
             _settings = new AppSettings(); // Initialize with defaults
             LoadSettingsFromXml();
 
@@ -61,7 +64,9 @@ namespace AppRestarter
             LoadPcsFromXml();
             LoadRoutines();
             LoadRemoteRoutines();
-            MakeNavButtonsCircular();
+            LoadRemoteApps();
+            MigrateToUuidReferences();
+            MigrateRoutineAppReferences();
 
             _autoUpdater = new AutoUpdater(
                 "https://api.github.com/repos/vitaltechsol/AppRestarter/releases/latest",
@@ -77,17 +82,31 @@ namespace AppRestarter
                 isAppsViewActive: () => _currentView == ViewMode.Apps,
                 getAppsSnapshot: () => _apps.ToList(),
                 getAppPort: () => _settings.AppPort,
-                getTimeoutMs: () => _timeout
+                getTimeoutMs: () => _timeout,
+                onRemotePcOnline: ip => Task.Run(() => TryResolveRemoteAppsForPc(ip))
             );
 
             // Make group “cards” fluid width
             AppFlowLayoutPanel.Resize += AppFlowLayoutPanel_Resize;
 
+            _discoveryService = new PcDiscoveryService();
+            _discoveryService.StartListening();
+            Task.Run(() => FirewallHelper.EnsureFirewallRules(
+                _settings.AppPort, _settings.WebPort, PcDiscoveryService.DiscoveryPort, AddToLog));
+
             StartServer();
             StartWebServer();
-            ShowAppsView();      // default view
+            ShowAppsView();
             Task.Run(AutoStartApps);
             Task.Run(AutoStartRoutines);
+
+            // Refresh remote app caches at startup for any PCs that are already online.
+            // (The _wasOffline callback only fires for offline→online transitions after launch.)
+            Task.Run(() =>
+            {
+                foreach (var pc in _pcs.Where(p => !string.IsNullOrWhiteSpace(p.IP)))
+                    TryResolveRemoteAppsForPc(pc.IP);
+            });
         }
 
         private async void Form1_Load(object sender, EventArgs e)
@@ -104,10 +123,8 @@ namespace AppRestarter
 
         private void MakeNavButtonsCircular()
         {
-            void MakeCircular(Button btn)
+            void ApplyRegion(Button btn)
             {
-                if (btn == null) return;
-
                 try
                 {
                     var path = new System.Drawing.Drawing2D.GraphicsPath();
@@ -117,6 +134,14 @@ namespace AppRestarter
                 catch
                 {
                 }
+            }
+
+            void MakeCircular(Button btn)
+            {
+                if (btn == null) return;
+                ApplyRegion(btn);
+                // Re-apply if the button is resized (e.g. DPI scaling)
+                btn.SizeChanged += (s, e) => ApplyRegion(btn);
             }
 
             MakeCircular(btnNavApps);
@@ -241,11 +266,12 @@ namespace AppRestarter
                      {
                          _statusManager.Refresh(force: true);
                          return _statusManager.BuildWebStatusSnapshot(_apps);
-                     });
+                     },
+                     remoteApps: _remoteApps);
                 _webServer.RestartRequested += (s, app) =>
                 {
                     if (!string.IsNullOrEmpty(app.ClientIP))
-                        HandleRemoteClientAppClick(app, start: true, stop: true, skipConfirm: true);
+                        _ = HandleRemoteClientAppClickAsync(app, start: true, stop: true, skipConfirm: true);
                     else
                         _ = HandleAppButtonClickAsync(app, start: true, stop: true, skipConfirm: true);
                 };
@@ -253,7 +279,7 @@ namespace AppRestarter
                 _webServer.StopRequested += (s, app) =>
                 {
                     if (!string.IsNullOrEmpty(app.ClientIP))
-                        HandleRemoteClientAppClick(app, start: false, stop: true, skipConfirm: true);
+                        _ = HandleRemoteClientAppClickAsync(app, start: false, stop: true, skipConfirm: true);
                     else
                         _ = HandleAppButtonClickAsync(app, start: false, stop: true, skipConfirm: true);
                 };
@@ -272,19 +298,22 @@ namespace AppRestarter
         }
 
         // ------------------ TCP SERVER ------------------
-
         private void StartServer()
         {
             try
             {
-                server = new TcpListener(IPAddress.Any, _settings.AppPort);
-                server.Start();
-
-                var serverThread = new System.Threading.Thread(ServerThread)
+                var handler = new RemoteCommandHandler(AddToLog)
                 {
-                    IsBackground = true
+                    IsVerbose = () => VerboseLogging,
+                    ControlApp = (app, start, stop) => HandleAppButtonClickAsync(app, start, stop, skipConfirm: true),
+                    RestartPc = HandleRemotePcRestart,
+                    ShutdownPc = HandleRemotePcShutdown,
+                    RunRoutineAction = HandleRemoteRoutineAction,
+                    HandleStatusBatch = (stream, request) => _statusManager?.HandleAppStatusBatchReceived(stream, request),
                 };
-                serverThread.Start();
+
+                _commandServer = new RemoteCommandServer(handler, AddToLog, () => _timeout);
+                _commandServer.Start(_settings.AppPort);
 
                 AddToLog($"App listener started on port: {_settings.AppPort}");
             }
@@ -294,221 +323,22 @@ namespace AppRestarter
             }
         }
 
-        private void ServerThread()
-        {
-            while (_serverRunning)
-            {
-                try
-                {
-                    if (server.Pending())
-                    {
-                        using var client = server.AcceptTcpClient();
-                        using var stream = client.GetStream();
-
-                        client.ReceiveTimeout = _timeout;
-
-                        using var ms = new MemoryStream();
-                        byte[] buffer = new byte[8192];
-                        int bytesRead;
-
-                        try
-                        {
-                            while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
-                            {
-                                ms.Write(buffer, 0, bytesRead);
-                            }
-                        }
-                        catch (IOException ioEx)
-                        {
-                            AddToLog("IO reading client stream: " + ioEx.Message);
-                        }
-
-                        ms.Position = 0;
-
-                        if (ms.Length == 0)
-                        {
-                            AddToLog("Received empty payload from client.");
-                            continue;
-                        }
-
-                        try
-                        {
-                            ApplicationDetails applicationDetails = null;
-                            AppStatusBatchRequest batchRequest = null;
-                            RemoteRoutineActionRequest routineActionRequest = null;
-
-                            // Try ApplicationDetails first
-                            try
-                            {
-                                var serializer = new DataContractSerializer(typeof(ApplicationDetails));
-                                applicationDetails = (ApplicationDetails)serializer.ReadObject(ms);
-                            }
-                            catch (SerializationException serEx)
-                            {
-                                // If that fails, try AppStatusBatchRequest (STATUSBATCH)
-                                ms.Position = 0;
-                                try
-                                {
-                                    var batchSerializer = new DataContractSerializer(typeof(AppStatusBatchRequest));
-                                    batchRequest = (AppStatusBatchRequest)batchSerializer.ReadObject(ms);
-                                }
-                                catch (SerializationException)
-                                {
-                                    // Try RemoteRoutineActionRequest
-                                    ms.Position = 0;
-                                    try
-                                    {
-                                        var routineSerializer = new DataContractSerializer(typeof(RemoteRoutineActionRequest));
-                                        routineActionRequest = (RemoteRoutineActionRequest)routineSerializer.ReadObject(ms);
-                                    }
-                                    catch (SerializationException)
-                                    {
-                                        string raw = Encoding.UTF8.GetString(ms.ToArray());
-                                        AddToLog("Serialization error: " + serEx.Message);
-                                        AddToLog("Raw payload (first 1000 chars): " +
-                                                 (raw.Length > 1000 ? raw.Substring(0, 1000) + "..." : raw));
-                                        continue;
-                                    }
-                                }
-                            }
-
-                            // Handle routine action request
-                            if (routineActionRequest != null)
-                            {
-                                if (VerboseLogging)
-                                    AddToLog($"Received TCP Routine Action Request: {routineActionRequest.RoutineActionType} for app '{routineActionRequest.AppName}'");
-                                HandleRemoteRoutineAction(routineActionRequest);
-                                continue;
-                            }
-
-                            // Handle batch status request
-                            if (batchRequest != null)
-                            {
-                                if (VerboseLogging)
-                                    AddToLog($"Received TCP Batch Status Request for {batchRequest.Apps?.Count ?? 0} app(s).");
-                                _statusManager?.HandleAppStatusBatchReceived(stream, batchRequest);
-                                continue;
-                            }
-
-                            if (applicationDetails == null)
-                                return;
-                            if (VerboseLogging)
-                            {
-                                AddToLog($"\nReceived Object:\nName: {applicationDetails.Name}\nProcessName: {applicationDetails.ProcessName}" +
-                                     $"\nRestartPath: {applicationDetails.RestartPath}\nClientIP: {applicationDetails.ClientIP}");
-
-                                AddToLog($"Received TCP Message: Action={applicationDetails.ActionType}, Name={applicationDetails.Name}");
-                            }
-
-                            switch (applicationDetails.ActionType)
-                            {
-                                case RemoteActionType.AppControl:
-                                    // If this is a real control request, do it.
-                                    if (applicationDetails.StartRequested || applicationDetails.StopRequested)
-                                    {
-                                        _ = HandleAppButtonClickAsync(
-                                            applicationDetails,
-                                            applicationDetails.StartRequested,
-                                            applicationDetails.StopRequested,
-                                            skipConfirm: true);
-                                    }
-                                    else
-                                    {
-                                        if (VerboseLogging)
-                                            AddToLog($"Status probe received for {applicationDetails.Name} (no start/stop).");
-                                    }
-                                    break;
-
-                                case RemoteActionType.PcRestart:
-                                    HandleRemotePcRestart(applicationDetails);
-                                    break;
-
-                                case RemoteActionType.PcShutdown:
-                                    HandleRemotePcShutdown(applicationDetails);
-                                    break;
-
-                                case RemoteActionType.AppStatusBatch:
-                                    // In case a client ever sends AppStatusBatch in an ApplicationDetails payload
-                                    // (older/alternate protocol), try to respond if StatusBatchApps is present.
-                                    if (applicationDetails.StatusBatchApps != null && applicationDetails.StatusBatchApps.Count > 0)
-                                    {
-                                        var br = new AppStatusBatchRequest
-                                        {
-                                            ActionType = RemoteActionType.AppStatusBatch,
-                                            Apps = applicationDetails.StatusBatchApps
-                                        };
-                                        _statusManager?.HandleAppStatusBatchReceived(stream, br);
-                                    }
-                                    break;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            AddToLog("Unexpected server processing error: " + ex.Message);
-                        }
-                    }
-                    else
-                    {
-                        System.Threading.Thread.Sleep(100);
-                    }
-                }
-                catch (SocketException sockEx)
-                {
-                    if (_serverRunning)
-                        AddToLog("Socket error: " + sockEx.Message);
-                }
-                catch (Exception ex)
-                {
-                    AddToLog("Server error: " + ex.Message);
-                }
-            }
-        }
-
         // ------------------ SETTINGS / XML ------------------
 
         private void LoadSettingsFromXml()
         {
             try
             {
-                string configPath = getXMLConfigPath();
-
-                if (!System.IO.File.Exists(configPath))
+                var config = AppConfigStore.Load(getXMLConfigPath(), _settings);
+                if (config == null)
                 {
                     AddToLog("Applications.xml not found. New xml will be created");
                     return;
                 }
 
-                var xmlDocument = XDocument.Load(configPath);
-                var root = xmlDocument.Root;
-
-                var settingsElement = root.Element("Settings");
-                if (settingsElement != null)
-                {
-                    _settings.AppPort = int.TryParse(settingsElement.Element("AppPort")?.Value, out var appPort)
-                        ? appPort : 2024;
-                    _settings.WebPort = int.TryParse(settingsElement.Element("WebPort")?.Value, out var webPort)
-                        ? webPort : 8090;
-                    _settings.BaseFontSize = float.TryParse(settingsElement.Element("BaseFontSize")?.Value, out var baseFontSize)
-                        ? baseFontSize : 9.0f;
-                    _settings.AutoStartWithWindows = bool.TryParse(settingsElement.Element("AutoStartWithWindows")?.Value, out var autoStartWithWindows) && autoStartWithWindows;
-                    _settings.StartMinimized = bool.TryParse(settingsElement.Element("StartMinimized")?.Value, out var sm) && sm;
-                    if (bool.TryParse(settingsElement.Element("CheckForUpdatesOnStart")?.Value, out var checkUpdates))
-                    {
-                        _settings.CheckForUpdatesOnStart = checkUpdates;
-                    }
-                    else
-                    {
-                        _settings.CheckForUpdatesOnStart = true; // Default
-                    }
-                    _settings.Schema = settingsElement.Element("Schema")?.Value;
-
-                    // Support restoring previous main form size
-                    if (int.TryParse(settingsElement.Element("MainFormWidth")?.Value, out var w) && w > 0 &&
-                        int.TryParse(settingsElement.Element("MainFormHeight")?.Value, out var h) && h > 0)
-                    {
-                        this.ClientSize = new Size(w, h);
-                    }
-                }
+                // Support restoring previous main form size
+                if (config.MainFormWidth is int w && config.MainFormHeight is int h)
+                    this.ClientSize = new Size(w, h);
 
                 if (_settings.AutoStartWithWindows)
                     StartupHelper.AddOrUpdateAppStartup(AddToLog);
@@ -528,122 +358,24 @@ namespace AppRestarter
 
         private void SaveApplicationsToXml()
         {
-            var xmlFilePath = getXMLConfigPath();
-
-            var doc = new XDocument(
-                new XElement("Root",
-                    new XElement("Settings",
-                        new XElement("AppPort", _settings.AppPort),
-                        new XElement("WebPort", _settings.WebPort),
-                        new XElement("BaseFontSize", _settings.BaseFontSize),
-                        new XElement("AutoStartWithWindows", _settings.AutoStartWithWindows),
-                        new XElement("StartMinimized", _settings.StartMinimized),
-                        new XElement("CheckForUpdatesOnStart", _settings.CheckForUpdatesOnStart),
-                        new XElement("Schema", _settings.Schema),
-                        new XElement("MainFormWidth", this.ClientSize.Width),
-                        new XElement("MainFormHeight", this.ClientSize.Height)
-                    ),
-                    new XElement("Groups",
-                        _groups.Select(g =>
-                        {
-                            var groupElem = new XElement("Group",
-                                new XAttribute("Name", g.Name));
-                            if (g.DontWarn)
-                                groupElem.Add(new XAttribute("DontWarn", "true"));
-                            return groupElem;
-                        })
-                    ),
-                    new XElement("Applications",
-                        _apps.Select(app =>
-                        {
-                            var x = new XElement("Application",
-                                new XElement("Name", app.Name),
-                                new XElement("ProcessName", app.ProcessName),
-                                new XElement("RestartPath", app.RestartPath),
-                                new XElement("ClientIP", app.ClientIP),
-                                new XElement("AutoStart", app.AutoStart),
-                                new XElement("AutoStartDelayInSeconds", app.AutoStartDelayInSeconds),
-                                new XElement("NoWarn", app.NoWarn),
-                                new XElement("StartMinimized", app.StartMinimized),
-                                new XElement("Enabled", app.Enabled)
-                            );
-
-                            // Save groups using new format
-                            if (app.GroupNames != null && app.GroupNames.Any())
-                            {
-                                var groupsElement = new XElement("Groups");
-                                foreach (var groupName in app.GroupNames.Where(g => !string.IsNullOrWhiteSpace(g)))
-                                {
-                                    groupsElement.Add(new XElement("Group", groupName));
-                                }
-                                x.Add(groupsElement);
-                            }
-                            // Fallback to old single GroupName for backward compatibility
-                            else if (!string.IsNullOrWhiteSpace(app.GroupName))
-                            {
-                                x.Add(new XElement("GroupName", app.GroupName));
-                            }
-
-                            return x;
-                        })
-                    ),
-                    new XElement("Systems",
-                        _pcs.Select(pc =>
-                            new XElement("PC",
-                                new XElement("Name", pc.Name),
-                                new XElement("IP", pc.IP),
-                                new XElement("Enabled", pc.Enabled)
-                            )
-                        )
-                    )
-                )
-            );
-
-            doc.Save(xmlFilePath);
+            AppConfigStore.Save(getXMLConfigPath(), _settings,
+                this.ClientSize.Width, this.ClientSize.Height, _groups, _apps, _pcs);
         }
 
         private void LoadPcsFromXml()
         {
             try
             {
-                string configPath = getXMLConfigPath();
-                var xml = XDocument.Load(configPath);
-                var root = xml.Root;
-                var systemNode = root?.Element("Systems");
-                if (systemNode == null) return;
+                var config = AppConfigStore.Load(getXMLConfigPath());
+                if (config?.Pcs == null) return;
 
                 _pcs.Clear();
-                foreach (var pcEl in systemNode.Elements("PC"))
-                {
-                    var name = pcEl.Element("Name")?.Value ?? "";
-                    var ip = pcEl.Element("IP")?.Value ?? "";
-                    var enabled = bool.TryParse(pcEl.Element("Enabled")?.Value, out var en) ? en : true;
-                    if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(ip))
-                    {
-                        _pcs.Add(new PcInfo { Name = name, IP = ip, Enabled = enabled });
-                    }
-                }
+                _pcs.AddRange(config.Pcs);
             }
             catch (Exception ex)
             {
                 AddToLog("Error loading PCs from XML: " + ex.Message);
             }
-        }
-
-        private bool IsAppRestarterSelf(ApplicationDetails app)
-        {
-            if (app == null)
-                return false;
-
-            bool nameHas =
-                !string.IsNullOrWhiteSpace(app.Name) &&
-                app.Name.IndexOf("AppRestarter", StringComparison.OrdinalIgnoreCase) >= 0;
-
-            bool procHas =
-                !string.IsNullOrWhiteSpace(app.ProcessName) &&
-                app.ProcessName.IndexOf("AppRestarter", StringComparison.OrdinalIgnoreCase) >= 0;
-
-            return nameHas || procHas;
         }
 
         // ------------------ TOP BUTTONS ------------------
@@ -679,7 +411,7 @@ namespace AppRestarter
             }
             else if (_currentView == ViewMode.Routines)
             {
-                using var addRoutineForm = new AddRoutineForm(_apps, _pcs, _groups, _settings.WebPort);
+                using var addRoutineForm = new AddRoutineForm(_apps, _pcs, _groups, _settings.WebPort, _remoteApps);
                 if (addRoutineForm.ShowDialog(this) == DialogResult.OK)
                 {
                     if (addRoutineForm.Mode == AddRoutineForm.RoutineMode.Local)
@@ -717,7 +449,7 @@ namespace AppRestarter
 
             if (oldAppPort != _settings.AppPort)
             {
-                try { server?.Stop(); } catch { }
+                try { _commandServer?.Stop(); } catch { }
                 StartServer();
                 AddToLog($"App listener restarted on port: {_settings.AppPort}");
             }
@@ -758,9 +490,9 @@ namespace AppRestarter
 
                 // NEW: stop centralized status polling timer
                 _statusManager?.Dispose();
+                _discoveryService?.Dispose();
 
-                _serverRunning = false;
-                server?.Stop();
+                _commandServer?.Stop();
                 _webServer?.Stop();
             }
             catch

@@ -16,8 +16,12 @@ namespace AppRestarter
     public class ApplicationDetails
     {
         [DataMember]
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+
+        [DataMember]
         public RemoteActionType ActionType { get; set; } = RemoteActionType.AppControl;
 
+        [DataMember]
         public string Name { get; set; }
         [DataMember]
         public string ProcessName { get; set; }

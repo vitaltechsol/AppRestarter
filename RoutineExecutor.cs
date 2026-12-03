@@ -12,6 +12,9 @@ namespace AppRestarter
     {
         private readonly List<ApplicationDetails> _applications;
         private readonly Action<string> _log;
+        private readonly List<PcInfo> _pcs;
+        private readonly List<RemoteAppReference> _remoteApps;
+        private readonly int _appPort;
 
         // Win32 API imports for keyboard and mouse input
         [DllImport("user32.dll")]
@@ -71,10 +74,14 @@ namespace AppRestarter
             public int Y;
         }
 
-        public RoutineExecutor(List<ApplicationDetails> applications, Action<string> log = null)
+        public RoutineExecutor(List<ApplicationDetails> applications, Action<string> log = null,
+            List<PcInfo> pcs = null, List<RemoteAppReference> remoteApps = null, int appPort = 2024)
         {
+            _appPort = appPort;
             _applications = applications;
             _log = log;
+            _pcs = pcs ?? new List<PcInfo>();
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
         }
 
         public async Task ExecuteRoutineAsync(Routine routine, CancellationToken cancellationToken = default)
@@ -105,8 +112,12 @@ namespace AppRestarter
              }
              else if (wait.Type == WaitType.AppRunning)
              {
-                 var app = _applications.FirstOrDefault(a => a.Name == wait.AppId);
-                 if (app != null)
+                 var app = AppTargets.Resolve(wait.AppId, _applications, _pcs, _remoteApps);
+                 if (app == null)
+                 {
+                     // Don't pretend the dependency is satisfied: the next step would run against an app that isn't there.
+                     throw new InvalidOperationException($"Cannot wait for app '{wait.AppDisplayName ?? wait.AppId}': app or its PC no longer exists.");
+                 }
                  {
                      int checkIntervalMs = 1000;
                      int totalWaitedMs = 0;
@@ -125,7 +136,7 @@ namespace AppRestarter
 
                          if (timeoutMs > 0 && totalWaitedMs >= timeoutMs)
                          {
-                             throw new TimeoutException($"Timed out waiting for app {wait.AppId} to run.");
+                             throw new TimeoutException($"Timed out waiting for app {app.Name} to run.");
                          }
 
                          await Task.Delay(checkIntervalMs, cancellationToken);
@@ -172,7 +183,7 @@ namespace AppRestarter
                 client.SendTimeout = 3000;
                 client.ReceiveTimeout = 3000;
 
-                await client.ConnectAsync(app.ClientIP, 2024, cancellationToken);
+                await client.ConnectAsync(app.ClientIP, _appPort, cancellationToken);
 
                 using var stream = client.GetStream();
                 var serializer = new System.Runtime.Serialization.DataContractSerializer(typeof(AppStatusBatchRequest));
@@ -214,14 +225,18 @@ namespace AppRestarter
                     string restartPath = parts[2] ?? string.Empty;
                     bool isRunning = parts[3].Equals("Running", StringComparison.OrdinalIgnoreCase);
 
-                    bool pathMatch = !string.IsNullOrWhiteSpace(app.RestartPath) &&
-                                     string.Equals(app.RestartPath, restartPath, StringComparison.OrdinalIgnoreCase);
-                    bool processMatch = !string.IsNullOrWhiteSpace(app.ProcessName) &&
-                                        string.Equals(app.ProcessName, processName, StringComparison.OrdinalIgnoreCase);
-                    bool nameMatch = !string.IsNullOrWhiteSpace(app.Name) &&
-                                     string.Equals(app.Name, name, StringComparison.OrdinalIgnoreCase);
+                    // Most specific identifier wins: path, else process name, else name.
+                    // (Falling through to weaker ones would match unrelated apps sharing a process name.)
+                    bool match;
+                    if (!string.IsNullOrWhiteSpace(app.RestartPath))
+                        match = string.Equals(app.RestartPath, restartPath, StringComparison.OrdinalIgnoreCase);
+                    else if (!string.IsNullOrWhiteSpace(app.ProcessName))
+                        match = string.Equals(app.ProcessName, processName, StringComparison.OrdinalIgnoreCase);
+                    else
+                        match = !string.IsNullOrWhiteSpace(app.Name) &&
+                                string.Equals(app.Name, name, StringComparison.OrdinalIgnoreCase);
 
-                    if (pathMatch || processMatch || nameMatch)
+                    if (match)
                         return isRunning;
                 }
 
@@ -236,9 +251,15 @@ namespace AppRestarter
 
         private async Task ExecuteActionAsync(RoutineAction action, CancellationToken cancellationToken)
         {
+            if (action.Type == ActionType.RunScript)
+            {
+                await RunScriptAsync(action.ScriptPath, cancellationToken);
+                return;
+            }
+
             if (action.TargetType == TargetType.App)
             {
-                 var app = _applications.FirstOrDefault(a => a.Name == action.TargetId);
+                 var app = AppTargets.Resolve(action.TargetId, _applications, _pcs, _remoteApps);
                  if (app != null)
                  {
                      switch (action.Type)
@@ -248,17 +269,9 @@ namespace AppRestarter
                              {
                                  await SendRemoteAppControlAsync(app, startRequested: true, stopRequested: false);
                              }
-                             else if (!string.IsNullOrWhiteSpace(app.RestartPath))
+                             else
                              {
-                                 var startInfo = new System.Diagnostics.ProcessStartInfo
-                                 {
-                                     FileName = app.RestartPath,
-                                     WorkingDirectory = System.IO.Path.GetDirectoryName(app.RestartPath),
-                                     UseShellExecute = true,
-                                 };
-                                 if (app.StartMinimized)
-                                     startInfo.WindowStyle = System.Diagnostics.ProcessWindowStyle.Minimized;
-                                 System.Diagnostics.Process.Start(startInfo);
+                                 AppLauncher.Start(app);
                              }
                              break;
                          case ActionType.Stop:
@@ -278,20 +291,7 @@ namespace AppRestarter
                              }
                              else
                              {
-                                 await ProcessTerminator.StopAsync(app, log: null);
-                                 await Task.Delay(2000, cancellationToken);
-                                 if (!string.IsNullOrWhiteSpace(app.RestartPath))
-                                 {
-                                     var startInfo = new System.Diagnostics.ProcessStartInfo
-                                     {
-                                         FileName = app.RestartPath,
-                                         WorkingDirectory = System.IO.Path.GetDirectoryName(app.RestartPath),
-                                         UseShellExecute = true,
-                                     };
-                                     if (app.StartMinimized)
-                                         startInfo.WindowStyle = System.Diagnostics.ProcessWindowStyle.Minimized;
-                                     System.Diagnostics.Process.Start(startInfo);
-                                 }
+                                 await AppLauncher.RestartAsync(app, cancellationToken: cancellationToken);
                              }
                              break;
                          case ActionType.KeyboardShortcut:
@@ -338,6 +338,53 @@ namespace AppRestarter
                              // TODO: Implementation for PC and Group targets
         }
 
+        /// <summary>Runs a script file on this PC and waits for it to finish.</summary>
+        private async Task RunScriptAsync(string scriptPath, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(scriptPath))
+            {
+                _log?.Invoke("Run script: no script file configured.");
+                return;
+            }
+            if (!System.IO.File.Exists(scriptPath))
+            {
+                _log?.Invoke($"Run script: file not found: {scriptPath}");
+                return;
+            }
+
+            try
+            {
+                _log?.Invoke($"Running script: {scriptPath}");
+                var startInfo = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = scriptPath,
+                    WorkingDirectory = System.IO.Path.GetDirectoryName(scriptPath),
+                    UseShellExecute = true
+                };
+                using var process = System.Diagnostics.Process.Start(startInfo);
+                if (process == null) return;
+
+                try
+                {
+                    await process.WaitForExitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    try { if (!process.HasExited) process.Kill(true); } catch { }
+                    throw;
+                }
+                _log?.Invoke($"Script finished (exit code {process.ExitCode}): {System.IO.Path.GetFileName(scriptPath)}");
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _log?.Invoke($"Error running script '{scriptPath}': {ex.Message}");
+            }
+        }
+
         private async Task SendRemoteAppControlAsync(ApplicationDetails app, bool startRequested, bool stopRequested)
         {
             try
@@ -357,7 +404,9 @@ namespace AppRestarter
                     StopRequested = stopRequested
                 };
 
-                using var client = new System.Net.Sockets.TcpClient(app.ClientIP, 2024); // TODO: Get port from settings
+                using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                using var client = new System.Net.Sockets.TcpClient();
+                await client.ConnectAsync(app.ClientIP, _appPort, connectCts.Token);
                 client.SendTimeout = 6000;
                 using var stream = client.GetStream();
 
@@ -555,7 +604,9 @@ namespace AppRestarter
                     ClickY = clickY
                 };
 
-                using var client = new System.Net.Sockets.TcpClient(app.ClientIP, 2024); // TODO: Get port from settings
+                using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                using var client = new System.Net.Sockets.TcpClient();
+                await client.ConnectAsync(app.ClientIP, _appPort, connectCts.Token);
                 client.SendTimeout = 6000;
                 using var stream = client.GetStream();
 

@@ -130,9 +130,9 @@ namespace AppRestarter
 
         public static void RemoveGroup(XElement root, string groupName, bool clearAppsGroup = false)
         {
-            var groups = LoadGroups(root);
-            var newList = groups.Where(g => !g.Equals(groupName, StringComparison.OrdinalIgnoreCase)).ToList();
-            SaveGroups(root, newList);
+            var groups = LoadGroupDetails(root);
+            var newList = groups.Where(g => !g.Name.Equals(groupName, StringComparison.OrdinalIgnoreCase)).ToList();
+            SaveGroupDetails(root, newList); // keeps DontWarn of the remaining groups
 
             if (clearAppsGroup)
             {
@@ -146,6 +146,11 @@ namespace AppRestarter
                         {
                             app.Element("GroupName")?.Remove();
                         }
+
+                        app.Element("Groups")?.Elements("Group")
+                            .Where(e => e.Value.Equals(groupName, StringComparison.OrdinalIgnoreCase))
+                            .ToList()
+                            .ForEach(e => e.Remove());
                     }
                 }
             }
@@ -156,12 +161,14 @@ namespace AppRestarter
             if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName)) return;
 
             // Update groups list
-            var groups = LoadGroups(root);
-            if (groups.RemoveAll(g => g.Equals(oldName, StringComparison.OrdinalIgnoreCase)) > 0)
+            var groups = LoadGroupDetails(root);
+            var old = groups.FirstOrDefault(g => g.Name.Equals(oldName, StringComparison.OrdinalIgnoreCase));
+            if (old != null)
             {
-                if (!groups.Contains(newName, StringComparer.OrdinalIgnoreCase))
-                    groups.Add(newName);
-                SaveGroups(root, groups);
+                groups.Remove(old);
+                if (!groups.Any(g => g.Name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
+                    groups.Add(new GroupDetails { Name = newName, DontWarn = old.DontWarn });
+                SaveGroupDetails(root, groups); // keeps DontWarn on every group
             }
 
             // Update apps using that group

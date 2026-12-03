@@ -25,8 +25,10 @@ The application includes **Apps** and **PCs** navigation tabs, allowing you to m
 * Monitor the status of running applications (on local and remote PCs).
 * Delayed auto-start of applications on initial launch.
 * Create groups to start/stop groups of applications.
-* Create routines to automate multi-step tasks (start apps, wait, send keys, click buttons).
+* Create routines to automate multi-step tasks (start apps, wait, send keys, click buttons, run script files).
 * Add remote PCs and perform **Shutdown** and **Restart** commands.
+* **Automatically discovers** other PCs on the LAN that are running AppRestarter.
+* **Auto-configures Windows Firewall** rules on first launch (when run as administrator).
 * Web browser (Web UI) enabled.
 * Keep logs of actions performed.
 * Lightweight and easy to deploy.
@@ -64,14 +66,21 @@ To stop/start elevated applications or send shutdown/restart commands:
 
 ### 4. Windows Defender Firewall
 
-Allow inbound TCP on AppRestarter's port (default **2024**):
+AppRestarter **automatically adds the required firewall rules** the first time it runs as administrator — no manual steps needed.
 
-1. Open *Windows Defender Firewall with Advanced Security*
-2. Select **Inbound Rules → New Rule**
-3. Choose **Port**, then *Next*
-4. Select **TCP**, enter **2024, 8090**
-5. Allow the connection
-6. Name it **AppRestarter**
+The following rules are created automatically:
+
+| Rule | Protocol | Port(s) | Purpose |
+|------|----------|---------|---------|
+| AppRestarter | TCP | 2024, 8090 | App control + Web UI |
+| AppRestarter UDP | UDP | 2026 | LAN PC discovery |
+
+> If AppRestarter is **not** running as administrator, the rules cannot be added automatically. In that case, add them manually:
+>
+> 1. Open *Windows Defender Firewall with Advanced Security*
+> 2. Select **Inbound Rules → New Rule**
+> 3. **Rule 1:** TCP → ports `2024, 8090` → Allow → name it `AppRestarter`
+> 4. **Rule 2:** UDP → port `2026` → Allow → name it `AppRestarter UDP`
 
 ---
 
@@ -104,13 +113,20 @@ This tab handles **PC-level power control**.
 
 To send shutdown/restart commands or restart remote applications, you must add PCs to AppRestarter.
 
+### PC Auto-Discovery
+
+When AppRestarter starts it advertises itself on the local network (UDP port 2026). Any other machine on the same subnet running AppRestarter will respond, so you rarely need to type an IP address manually.
+
+> **Requirement:** Both PCs must be running AppRestarter and on the same LAN subnet.
+
 ### To Add a PC
-1. Switch to the **PCs** tab  
-2. Click **Add New PC**  
-3. Enter:
-   - **PC Name** (e.g., “Gaming Rig”, “Sim Machine”)
-   - **PC IP Address**
-4. Save
+
+1. Switch to the **PCs** tab
+2. Click **Add New PC**
+3. The dialog automatically scans your network and lists any discovered PCs at the top
+4. **Click a discovered PC** to instantly fill in the Name and IP — then click **Save**
+5. If the PC doesn't appear, click **Rescan** to try again
+6. Or skip discovery and type the **PC Name** and **IP Address** manually in the fields below, then click **Save**
 
 This creates an entry under the `Systems` node in `applications.xml`.
 
@@ -142,6 +158,8 @@ In the **Apps** tab:
 ### Configure New Applications
 
 Click **Add New App**.
+
+> **Remote apps:** when you pick a remote PC, the form lists the apps already registered on that PC (**Select App**) instead of asking for a path. AppRestarter stores a *reference* to the remote app (in `remote-apps.xml`) and keeps its name, process name and path up to date from the remote PC, so renames on the remote PC are picked up automatically. Add the app on the remote PC first, then reference it from the controller PC.
 
 <img width="474" height="358" alt="image" src="https://github.com/user-attachments/assets/0228583c-eda1-4bed-975b-13481e457235" />
 
@@ -227,6 +245,22 @@ Each step can have:
 - **Keyboard Shortcut** – send keys (e.g., Ctrl+F5)
 - **Click Area** – click at specific screen coordinates
 - **Minimize** – minimize an app window
+- **Run Script File** – run a `.bat` / `.cmd` script (see below)
+
+Apps in the **Target** and **Wait for app to run** lists show the PC they live on, e.g. `Notepad (This PC)` or `SimHaptic (SIM-PC-26)`. Local apps and remote app references are listed together without duplicates.
+
+### Run Script File
+
+Runs a script file on the PC that is executing the routine.
+
+1. In the step dialog, set **Action Type** to **Run Script File**
+2. Click **...** and browse to the script (`.bat` or `.cmd`; other files can be chosen with the *All files* filter)
+3. Save the step. The full path to the file is stored with the step.
+
+When the routine runs, the script starts in a normal window with its own folder as the working directory. The routine **waits for the script to finish** before moving to the next step, then logs the exit code. Cancelling the routine kills the script. If the file is missing, the problem is logged and the routine continues.
+
+> A script that waits for input (for example one that uses `pause`) holds up the routine until its window is closed. Scripts always run on the PC running the routine, not on a remote PC.
+
 
 ### Click Actions
 
@@ -252,8 +286,8 @@ Before saving, click **Test Step** to make sure it works correctly.
 You can run routines on other PCs:
 
 1. Click **Add Routine**
-2. Select a remote PC instead of creating a local routine
-3. Browse and select a routine from that PC
+2. Choose **Remote Routine Reference** and select a PC from the dropdown
+3. The routines on that PC are loaded into the list on the same form — pick one
 4. The routine runs on the remote PC, not local
 
 ---
@@ -265,7 +299,7 @@ You can run routines on other PCs:
 - To restart a group, click the group button.
 - To stop a group, right-click the group button and select **Stop**.
 - To add or edit applications, right-click and select **edit**
-- To change the order of the applications,  right-click and select **Move up/down**
+- To change the order of the applications, right-click and select **Move to first**, **Move up** or **Move down**
 
 ---
 

@@ -29,86 +29,21 @@ namespace AppRestarter
             try
             {
                 string configPath = getXMLConfigPath();
-                string settingsPath = getSettingsXMLConfigPath();
 
-                if (!System.IO.File.Exists(configPath))
+                var config = AppConfigStore.Load(configPath, new AppSettings());
+                if (config == null)
                 {
-                    AddToLog("Applications.xml not found. Will create new XML");
-                    return;
-                }
-
-                var doc = XDocument.Load(configPath);
-                var root = doc.Root;
-                if (root == null)
-                {
-                    AddToLog("Applications.xml is empty or invalid.");
+                    AddToLog(System.IO.File.Exists(configPath)
+                        ? "Applications.xml is empty or invalid."
+                        : "Applications.xml not found. Will create new XML");
                     return;
                 }
 
                 _apps.Clear();
+                _apps.AddRange(config.Apps);
+                _groups = config.Groups;
 
-                var applicationsElement = root.Element("Applications");
-                if (applicationsElement != null)
-                {
-                    foreach (XElement applicationElement in applicationsElement.Elements("Application"))
-                    {
-                        // Load groups - support both old single GroupName and new multiple Groups
-                        var groupNames = new List<string>();
-
-                        // Check for old single GroupName element (backward compatibility)
-                        var oldGroupName = applicationElement.Element("GroupName")?.Value;
-                        if (!string.IsNullOrWhiteSpace(oldGroupName))
-                        {
-                            groupNames.Add(oldGroupName);
-                        }
-
-                        // Check for new Groups element with multiple Group children
-                        var groupsElement = applicationElement.Element("Groups");
-                        if (groupsElement != null)
-                        {
-                            foreach (var groupEl in groupsElement.Elements("Group"))
-                            {
-                                var groupName = groupEl.Value;
-                                if (!string.IsNullOrWhiteSpace(groupName) && 
-                                    !groupNames.Contains(groupName, StringComparer.OrdinalIgnoreCase))
-                                {
-                                    groupNames.Add(groupName);
-                                }
-                            }
-                        }
-
-                        ApplicationDetails app = new ApplicationDetails
-                        {
-                            Name = applicationElement.Element("Name")?.Value ?? "",
-                            ProcessName = applicationElement.Element("ProcessName")?.Value ?? "",
-                            RestartPath = applicationElement.Element("RestartPath")?.Value,
-                            ClientIP = applicationElement.Element("ClientIP")?.Value,
-                            AutoStart = bool.TryParse(applicationElement.Element("AutoStart")?.Value, out var autoStart) && autoStart,
-                            AutoStartDelayInSeconds = int.TryParse(applicationElement.Element("AutoStartDelayInSeconds")?.Value, out var delay) ? delay : 0,
-                            NoWarn = bool.TryParse(applicationElement.Element("NoWarn")?.Value, out var noWarn) && noWarn,
-                            StartMinimized = bool.TryParse(applicationElement.Element("StartMinimized")?.Value, out var startMinimized) && startMinimized,
-                            GroupName = oldGroupName ?? "", // Keep for backward compatibility
-                            GroupNames = groupNames,
-                            Enabled = bool.TryParse(applicationElement.Element("Enabled")?.Value, out var enabled) ? enabled : true
-                        };
-
-                        _apps.Add(app);
-                    }
-                }
-
-                _groups = GroupManager.LoadGroupDetails(root);
-
-                if (System.IO.File.Exists(settingsPath))
-                {
-                    var settingsDoc = XDocument.Load(settingsPath);
-                    var settingsRoot = settingsDoc.Root;
-                    if (settingsRoot != null)
-                    {
-                        _settings.AppPort = int.TryParse(settingsRoot.Element("AppPort")?.Value, out var appPort) ? appPort : _settings.AppPort;
-                        _settings.BaseFontSize = float.TryParse(settingsRoot.Element("BaseFontSize")?.Value, out var baseFontSize) ? baseFontSize : _settings.BaseFontSize;
-                        _timeout = int.TryParse(settingsRoot.Element("TimeoutMs")?.Value, out var timeoutMs) ? timeoutMs : _timeout;
-                    }
-                }
+                AppConfigStore.ApplyLegacySettingsFile(getSettingsXMLConfigPath(), _settings, ref _timeout);
             }
             catch (Exception ex)
             {
@@ -232,7 +167,8 @@ namespace AppRestarter
                 {
                     AutoSize = true,
                     ForeColor = Color.FromArgb(148, 163, 184),
-                    Text = "No applications configured yet."
+                    Margin = new Padding(8),
+                    Text = "No applications configured yet. Click 'Add New App' to get started."
                 };
                 AppFlowLayoutPanel.Controls.Add(empty);
             }
@@ -348,7 +284,7 @@ namespace AppRestarter
                         if (!app.Enabled) continue;
 
                         if (!string.IsNullOrEmpty(app.ClientIP))
-                            HandleRemoteClientAppClick(app, start: true, stop: true, skipConfirm: true);
+                            await HandleRemoteClientAppClickAsync(app, start: true, stop: true, skipConfirm: true);
                         else
                             await HandleAppButtonClickAsync(app, start: true, stop: true, skipConfirm: true);
                     }
@@ -378,7 +314,7 @@ namespace AppRestarter
                             if (!app.Enabled) continue;
 
                             if (!string.IsNullOrEmpty(app.ClientIP))
-                                HandleRemoteClientAppClick(app, start: false, stop: true, skipConfirm: true);
+                                await HandleRemoteClientAppClickAsync(app, start: false, stop: true, skipConfirm: true);
                             else
                                 await HandleAppButtonClickAsync(app, start: false, stop: true, skipConfirm: true);
                         }
@@ -541,8 +477,9 @@ namespace AppRestarter
                     ctxMenu.Items.Add(new ToolStripSeparator());
                     ctxMenu.Items.Add("Edit").Click += (ms, me) => EditApp(index);
                     // Move up to sort
-                    ctxMenu.Items.Add("Move up").Click += (ms, me) => MoveAppUp(index);
-                    ctxMenu.Items.Add("Move down").Click += (ms, me) => MoveAppDown(index);
+                    ctxMenu.Items.Add("Move to first").Click += (ms, me) => MoveAppWithinGroup(app, appsInGroup, 0);
+                    ctxMenu.Items.Add("Move up").Click += (ms, me) => MoveAppWithinGroup(app, appsInGroup, -1);
+                    ctxMenu.Items.Add("Move down").Click += (ms, me) => MoveAppWithinGroup(app, appsInGroup, 1);
                     ctxMenu.Items.Add(new ToolStripSeparator());
                     string enableDisableText = app.Enabled ? "Disable" : "Enable";
                     ctxMenu.Items.Add(enableDisableText).Click += (ms, me) => ToggleAppEnabled(index);
@@ -566,12 +503,12 @@ namespace AppRestarter
                     // Left-click anywhere on the card => restart
                     void AttachClick(Control c)
                     {
-                        c.Click += (s, e) =>
+                        c.Click += async (s, e) =>
                         {
                             if (!app.Enabled) return;
 
                             if (!string.IsNullOrEmpty(app.ClientIP))
-                                HandleRemoteClientAppClick(app, start: true, stop: true, skipConfirm: false);
+                                await HandleRemoteClientAppClickAsync(app, start: true, stop: true, skipConfirm: false);
                             else
                                 _ = HandleAppButtonClickAsync(app, start: true, stop: true, skipConfirm: false);
                         };
@@ -613,51 +550,48 @@ namespace AppRestarter
             _statusManager.Refresh();
         }
 
-        // MOVE UP 
-        private void MoveAppUp(int index)
+        // MOVE (group-aware): moves relative to the neighbouring app in the same displayed group,
+        // not the neighbouring entry in the global list (which may belong to another group).
+        private void MoveAppWithinGroup(ApplicationDetails app, List<ApplicationDetails> groupApps, int direction)
         {
             try
             {
-                if (index <= 0 || index >= _apps.Count)
-                    return;
+                var pos = groupApps.IndexOf(app);
+                if (pos < 0) return;
 
-                // swap in-memory list (SaveApplicationsToXml will persist this order to XML)
-                var tmp = _apps[index - 1];
-                _apps[index - 1] = _apps[index];
-                _apps[index] = tmp;
+                ApplicationDetails target;
+                bool placeBefore;
+                if (direction < 0)          // up
+                {
+                    if (pos == 0) return;
+                    target = groupApps[pos - 1];
+                    placeBefore = true;
+                }
+                else if (direction > 0)     // down
+                {
+                    if (pos == groupApps.Count - 1) return;
+                    target = groupApps[pos + 1];
+                    placeBefore = false;
+                }
+                else                        // first
+                {
+                    if (pos == 0) return;
+                    target = groupApps[0];
+                    placeBefore = true;
+                }
+
+                _apps.Remove(app);
+                var targetIndex = _apps.IndexOf(target);
+                _apps.Insert(placeBefore ? targetIndex : targetIndex + 1, app);
 
                 SaveApplicationsToXml();
                 UpdateAppList();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error moving app up: " + ex.Message);
+                MessageBox.Show("Error moving app: " + ex.Message);
             }
         }
-
-
-        // MOVE Down 
-        private void MoveAppDown(int index)
-        {
-            try
-            {
-                if (index < 0 || index == _apps.Count -1)
-                    return;
-
-                // swap in-memory list (SaveApplicationsToXml will persist this order to XML)
-                var tmp = _apps[index + 1];
-                _apps[index + 1] = _apps[index];
-                _apps[index] = tmp;
-
-                SaveApplicationsToXml();
-                UpdateAppList();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error moving app up: " + ex.Message);
-            }
-        }
-
 
         // ---------- APPS: EDIT / STOP / AUTO-START / GROUPS ----------
 
@@ -704,7 +638,7 @@ namespace AppRestarter
         {
             var existing = _apps[index];
             if (!string.IsNullOrEmpty(existing.ClientIP))
-                HandleRemoteClientAppClick(existing, start: false, stop: true, skipConfirm: false);
+                _ = HandleRemoteClientAppClickAsync(existing, start: false, stop: true, skipConfirm: false);
             else
                 _ = HandleAppButtonClickAsync(existing, start: false, stop: true, skipConfirm: false);
         }
@@ -723,7 +657,7 @@ namespace AppRestarter
                     if (!string.IsNullOrEmpty(app.ClientIP))
                     {
                         Debug.WriteLine($"AutoStart ClientIP {app.Name}");
-                        HandleRemoteClientAppClick(app, start: true, stop: false, skipConfirm: true);
+                        await HandleRemoteClientAppClickAsync(app, start: true, stop: false, skipConfirm: true);
                     }
                     else
                         await HandleAppButtonClickAsync(app, start: true, stop: false, skipConfirm: true);
@@ -823,6 +757,13 @@ namespace AppRestarter
 
         private async Task HandleAppButtonClickAsync(ApplicationDetails app, bool start, bool stop, bool skipConfirm)
         {
+            // Route remote apps to the remote handler
+            if (!string.IsNullOrEmpty(app.ClientIP))
+            {
+                await HandleRemoteClientAppClickAsync(app, start, stop, skipConfirm);
+                return;
+            }
+
             DialogResult? confirmResult = null;
             string actionName = "restart";
             if (stop && !start)
@@ -900,17 +841,7 @@ namespace AppRestarter
                 if (start && !string.IsNullOrWhiteSpace(app.RestartPath) && !isAppRunning)
                 {
                     AddToLog($"Starting {app.Name}");
-                    var startInfo = new ProcessStartInfo
-                    {
-                        FileName = app.RestartPath,
-                        WorkingDirectory = System.IO.Path.GetDirectoryName(app.RestartPath),
-                        UseShellExecute = true,
-                    };
-
-                    if (app.StartMinimized)
-                        startInfo.WindowStyle = ProcessWindowStyle.Minimized;
-
-                    var process = Process.Start(startInfo);
+                    var process = AppLauncher.Start(app);
 
                     if (app.StartMinimized)
                     {
@@ -958,7 +889,7 @@ namespace AppRestarter
             _statusManager.Refresh();
         }
 
-        private void HandleRemoteClientAppClick(ApplicationDetails applicationDetails, bool start, bool stop, bool skipConfirm)
+        private async Task HandleRemoteClientAppClickAsync(ApplicationDetails applicationDetails, bool start, bool stop, bool skipConfirm)
         {
             try
             {
@@ -990,7 +921,9 @@ namespace AppRestarter
                 else if (stop && !start)
                     _statusManager.MarkStopInitiatedByUs(applicationDetails);
 
-                using var client = new TcpClient(applicationDetails.ClientIP, _settings.AppPort);
+                using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                using var client = new TcpClient();
+                await client.ConnectAsync(applicationDetails.ClientIP, _settings.AppPort, connectCts.Token);
                 client.SendTimeout = 6000;
                 using var stream = client.GetStream();
 
@@ -1010,6 +943,237 @@ namespace AppRestarter
                 Debug.WriteLine(msg);
             }
         }
+
+        // ---- Remote App load / save ----
+
+        private void LoadRemoteApps()
+        {
+            try
+            {
+                var loaded = RemoteAppManager.LoadRemoteApps();
+                _remoteApps.Clear();
+                _remoteApps.AddRange(loaded);
+                AddToLog($"Loaded {_remoteApps.Count} remote app(s).");
+
+                // Recovery: if a RemoteAppReference has no resolved UUID yet, the remote PC
+                // has not been contacted. Re-add it as an ApplicationDetails with ClientIP so the
+                // app remains visible and controllable via the existing TCP path until it is fully
+                // migrated (i.e. remote PC comes online and RemoteAppId is resolved).
+                // This also recovers apps that were prematurely removed from applications.xml
+                // before the remote-apps UI (Step 8) was available.
+                foreach (var remoteApp in _remoteApps.Where(r => string.IsNullOrEmpty(r.RemoteAppId)))
+                {
+                    var pc = _pcs.FirstOrDefault(p => p.Id == remoteApp.PcId);
+                    if (pc == null) continue;
+
+                    bool alreadyPresent = _apps.Any(a =>
+                        string.Equals(a.Name, remoteApp.CachedName, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(a.ClientIP, pc.IP, StringComparison.OrdinalIgnoreCase));
+
+                    if (!alreadyPresent)
+                    {
+                        _apps.Add(new ApplicationDetails
+                        {
+                            Id = remoteApp.Id,
+                            Name = remoteApp.CachedName,
+                            ProcessName = remoteApp.CachedProcessName ?? "",
+                            RestartPath = remoteApp.CachedRestartPath,
+                            ClientIP = pc.IP,
+                            Enabled = true
+                        });
+                        AddToLog($"Recovered remote app '{remoteApp.CachedName}' on {pc.Name} into apps list (UUID pending).");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AddToLog($"Error loading remote apps: {ex.Message}");
+                _remoteApps.Clear();
+            }
+        }
+
+        private void SaveRemoteApps()
+        {
+            try
+            {
+                RemoteAppManager.SaveRemoteApps(_remoteApps);
+                AddToLog($"Saved {_remoteApps.Count} remote app(s).");
+            }
+            catch (Exception ex)
+            {
+                AddToLog($"Error saving remote apps: {ex.Message}");
+            }
+        }
+
+        // Called on startup and whenever a remote PC comes back online.
+        // Fetches /apps, resolves RemoteAppId UUIDs, and refreshes all cached name/path fields.
+        internal void TryResolveRemoteAppsForPc(string ip)
+        {
+            if (string.IsNullOrWhiteSpace(ip)) return;
+
+            var pc = _pcs.FirstOrDefault(p => string.Equals(p.IP, ip, StringComparison.OrdinalIgnoreCase));
+            if (pc == null) return;
+
+            var refs = _remoteApps.Where(r => r.PcId == pc.Id).ToList();
+            if (refs.Count == 0) return;
+
+            List<RemoteAppDto> liveApps;
+            try
+            {
+                using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                var json = client.GetStringAsync($"http://{ip}:{_settings.WebPort}/apps").GetAwaiter().GetResult();
+                liveApps = System.Text.Json.JsonSerializer.Deserialize<List<RemoteAppDto>>(
+                    json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+            catch (Exception ex)
+            {
+                AddToLog($"Could not fetch apps from {ip} for cache update: {ex.Message}");
+                return;
+            }
+
+            if (liveApps == null || liveApps.Count == 0) return;
+
+            // Three indexes: UUID (survives renames) > name > restart path
+            var byId   = liveApps.Where(a => !string.IsNullOrWhiteSpace(a.Id))
+                                  .ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
+            var byName = liveApps.Where(a => !string.IsNullOrWhiteSpace(a.Name))
+                                  .GroupBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+                                  .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var byPath = liveApps.Where(a => !string.IsNullOrWhiteSpace(a.RestartPath))
+                                  .GroupBy(a => a.RestartPath, StringComparer.OrdinalIgnoreCase)
+                                  .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            bool anyChange = false;
+
+            foreach (var r in refs)
+            {
+                RemoteAppDto match = null;
+                if (!string.IsNullOrWhiteSpace(r.RemoteAppId) && byId.TryGetValue(r.RemoteAppId, out var m1))
+                    match = m1;
+                else if (!string.IsNullOrWhiteSpace(r.CachedName) && byName.TryGetValue(r.CachedName, out var m2))
+                    match = m2;
+                else if (!string.IsNullOrWhiteSpace(r.CachedRestartPath) && byPath.TryGetValue(r.CachedRestartPath, out var m3))
+                    match = m3;
+
+                if (match == null) continue;
+
+                // Capture the _apps mirror by ClientIP + OLD name BEFORE overwriting CachedName
+                var appEntry = _apps.FirstOrDefault(a =>
+                    string.Equals(a.ClientIP, pc.IP, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(a.Name, r.CachedName, StringComparison.OrdinalIgnoreCase));
+
+                // Resolve UUID if still pending
+                if (string.IsNullOrWhiteSpace(r.RemoteAppId) && !string.IsNullOrWhiteSpace(match.Id))
+                {
+                    r.RemoteAppId = match.Id;
+                    anyChange = true;
+                }
+
+                // Update cached fields if anything changed
+                if (r.CachedName != match.Name ||
+                    r.CachedProcessName != match.ProcessName ||
+                    r.CachedRestartPath != match.RestartPath)
+                {
+                    r.CachedName        = match.Name;
+                    r.CachedProcessName = match.ProcessName;
+                    r.CachedRestartPath = match.RestartPath;
+                    r.LastUpdated       = DateTime.UtcNow;
+                    anyChange = true;
+
+                    if (appEntry != null)
+                    {
+                        appEntry.Name        = match.Name;
+                        appEntry.ProcessName = match.ProcessName ?? string.Empty;
+                        appEntry.RestartPath = match.RestartPath;
+                    }
+
+                    // Routines reference apps by ID, so a rename needs no routine update.
+                }
+            }
+
+            if (!anyChange) return;
+
+            SaveRemoteApps();
+            SaveApplicationsToXml();
+            if (IsHandleCreated)
+                BeginInvoke((Action)UpdateAppList);
+        }
+
+
+        // Minimal DTO for /apps JSON response (mirrors WebServer GET /apps shape)
+        private class RemoteAppDto
+        {
+            public string Id          { get; set; }
+            public string Name        { get; set; }
+            public string ProcessName { get; set; }
+            public string RestartPath { get; set; }
+        }
+
+        /// <summary>
+        /// One-time migration: routines that reference apps by name (steps and wait conditions)
+        /// are rewritten to reference app IDs so renames don't break them.
+        /// </summary>
+        private void MigrateRoutineAppReferences()
+        {
+            if (!AppTargets.MigrateRoutineReferences(_routines, _apps, _pcs, _remoteApps))
+                return;
+
+            try
+            {
+                var dir = AppDomain.CurrentDomain.BaseDirectory;
+                var path = System.IO.Path.Combine(dir, "routines.xml");
+                var backup = System.IO.Path.Combine(dir, "routines.pre-id-migration-backup.xml");
+                if (System.IO.File.Exists(path) && !System.IO.File.Exists(backup))
+                    System.IO.File.Copy(path, backup);
+            }
+            catch (Exception ex)
+            {
+                AddToLog($"Warning: could not back up routines before migration: {ex.Message}");
+            }
+
+            SaveRoutines();
+            SaveApplicationsToXml(); // persist any app IDs generated on load
+            AddToLog("Routine app references migrated to IDs.");
+        }
+
+        // ---- One-time migration: raw ClientIP / RemoteHost → UUID references ----
+
+        /// <summary>
+        /// Runs once on startup when legacy data is detected.
+        /// - Assigns UUIDs to any PcInfo entries loaded without one and saves.
+        /// - Migrates RemoteRoutineReference.RemoteHost (IP) → PcId (UUID).
+        /// - Migrates ApplicationDetails entries with ClientIP set → RemoteAppReference in remote-apps.xml,
+        ///   then strips them from _apps / applications.xml.
+        /// </summary>
+        private void MigrateToUuidReferences()
+        {
+
+            // Backup applications.xml once before any migration changes are written.
+            try
+            {
+                string xmlPath = getXMLConfigPath();
+                string backupPath = System.IO.Path.ChangeExtension(xmlPath, null) + ".pre-migration-backup.xml";
+                if (System.IO.File.Exists(xmlPath) && !System.IO.File.Exists(backupPath))
+                {
+                    System.IO.File.Copy(xmlPath, backupPath);
+                    AddToLog($"Migration backup created: {System.IO.Path.GetFileName(backupPath)}");
+                }
+            }
+            catch (Exception ex)
+            {
+                AddToLog($"Warning: could not create migration backup: {ex.Message}");
+            }
+
+            var migration = UuidMigration.Run(_pcs, _apps, _remoteRoutines, _remoteApps);
+
+            if (migration.RemoteAppsAdded) SaveRemoteApps();
+
+            if (migration.AnyChange)
+            {
+                SaveApplicationsToXml();
+                SaveRemoteRoutines();
+                AddToLog("UUID reference migration complete.");
+            }
+        }
     }
 }
-

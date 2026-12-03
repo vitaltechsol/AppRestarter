@@ -39,7 +39,7 @@ namespace AppRestarter
                     AutoSize = true,
                     ForeColor = Color.FromArgb(148, 163, 184),
                     Text = "No routines configured yet. Click 'Add New Routine' to create local routines or reference routines from other PCs.",
-                    Margin = new Padding(6),
+                    Margin = new Padding(8),
                     MaximumSize = new Size(AppFlowLayoutPanel.Width - 30, 0)
                 };
                 AppFlowLayoutPanel.Controls.Add(empty);
@@ -243,7 +243,7 @@ namespace AppRestarter
                 return;
 
             var existing = _routines[index];
-            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort);
+            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort, _remoteApps);
             if (editForm.ShowDialog() == DialogResult.OK)
             {
                 if (editForm.DeleteRequested)
@@ -298,7 +298,7 @@ namespace AppRestarter
 
             try
             {
-                var executor = new RoutineExecutor(_apps, AddToLog);
+                var executor = new RoutineExecutor(_apps, AddToLog, _pcs, _remoteApps, _settings.AppPort);
                 var cts = new CancellationTokenSource();
 
                 // Execute routine in background
@@ -472,7 +472,7 @@ namespace AppRestarter
                 return;
 
             var existing = _remoteRoutines[index];
-            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort);
+            using var editForm = new AddRoutineForm(existing, _apps, _pcs, _groups, _settings.WebPort, _remoteApps);
             if (editForm.ShowDialog() == DialogResult.OK)
             {
                 if (editForm.DeleteRequested)

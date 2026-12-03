@@ -60,7 +60,7 @@ namespace AppRestarter
             AppFlowLayoutPanel.BackColor = Color.FromArgb(15, 23, 42);
             AppFlowLayoutPanel.Location = new Point(84, 40);
             AppFlowLayoutPanel.Name = "AppFlowLayoutPanel";
-            AppFlowLayoutPanel.Size = new Size(668, 391);
+            AppFlowLayoutPanel.Size = new Size(668, 439);
             AppFlowLayoutPanel.TabIndex = 0;
             // 
             // txtLog
@@ -69,7 +69,7 @@ namespace AppRestarter
             txtLog.BackColor = Color.FromArgb(15, 23, 42);
             txtLog.BorderStyle = BorderStyle.FixedSingle;
             txtLog.ForeColor = Color.FromArgb(229, 231, 235);
-            txtLog.Location = new Point(12, 437);
+            txtLog.Location = new Point(12, 485);
             txtLog.Multiline = true;
             txtLog.Name = "txtLog";
             txtLog.ScrollBars = ScrollBars.Vertical;
@@ -98,7 +98,7 @@ namespace AppRestarter
             label1.Name = "label1";
             label1.Size = new Size(43, 15);
             label1.TabIndex = 4;
-            label1.Text = "v1.11.0";
+            label1.Text = "v1.12.0";
             // 
             // btnOpenWeb
             // 
@@ -127,7 +127,7 @@ namespace AppRestarter
             panelLeftNav.Controls.Add(btnNavApps);
             panelLeftNav.Location = new Point(12, 40);
             panelLeftNav.Name = "panelLeftNav";
-            panelLeftNav.Size = new Size(66, 391);
+            panelLeftNav.Size = new Size(66, 439);
             panelLeftNav.TabIndex = 7;
             // 
             // lblNavSettings
@@ -136,7 +136,7 @@ namespace AppRestarter
             lblNavSettings.AutoSize = true;
             lblNavSettings.Font = new Font("Segoe UI", 7F);
             lblNavSettings.ForeColor = Color.FromArgb(226, 232, 240);
-            lblNavSettings.Location = new Point(13, 352);
+            lblNavSettings.Location = new Point(13, 400);
             lblNavSettings.Name = "lblNavSettings";
             lblNavSettings.Size = new Size(39, 12);
             lblNavSettings.TabIndex = 5;
@@ -153,7 +153,7 @@ namespace AppRestarter
             btnNavSettings.FlatStyle = FlatStyle.Flat;
             btnNavSettings.Font = new Font("Segoe UI Emoji", 12F);
             btnNavSettings.ForeColor = Color.FromArgb(226, 232, 240);
-            btnNavSettings.Location = new Point(6, 297);
+            btnNavSettings.Location = new Point(6, 345);
             btnNavSettings.Name = "btnNavSettings";
             btnNavSettings.Size = new Size(52, 52);
             btnNavSettings.TabIndex = 4;
@@ -244,7 +244,8 @@ namespace AppRestarter
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(2, 6, 23);
-            ClientSize = new Size(764, 512);
+            ClientSize = new Size(764, 560);
+            MinimumSize = new Size(560, 560);
             Controls.Add(panelLeftNav);
             Controls.Add(btnOpenWeb);
             Controls.Add(label1);

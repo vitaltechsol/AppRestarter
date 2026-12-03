@@ -13,6 +13,7 @@ namespace AppRestarter
         private readonly List<ApplicationDetails> _apps;
         private readonly List<PcInfo> _pcs;
         private readonly List<GroupDetails> _groups;
+        private readonly List<RemoteAppReference> _remoteApps;
 
         // Win32 API for global keyboard hook and mouse position
         private const int WH_KEYBOARD_LL = 13;
@@ -50,7 +51,8 @@ namespace AppRestarter
             RoutineStep existing = null,
             List<ApplicationDetails> apps = null,
             List<PcInfo> pcs = null,
-            List<GroupDetails> groups = null)
+            List<GroupDetails> groups = null,
+            List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
 
@@ -60,6 +62,7 @@ namespace AppRestarter
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();
             _groups = groups ?? new List<GroupDetails>();
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
 
             StepData = existing ?? new RoutineStep { Action = new RoutineAction() };
 
@@ -70,6 +73,9 @@ namespace AppRestarter
         private void LoadWaitConditions()
         {
             lstWaitConditions.DataSource = null;
+            if (StepData.WaitConditions != null)
+                foreach (var wc in StepData.WaitConditions)
+                    wc.AppDisplayName = AppTargets.DisplayName(wc.AppId, _apps, _pcs, _remoteApps);
             if (StepData.WaitConditions == null || StepData.WaitConditions.Count == 0)
             {
                 lstWaitConditions.Items.Clear();
@@ -100,6 +106,7 @@ namespace AppRestarter
             cboActionType.Items.Add("Keyboard Shortcut");
             cboActionType.Items.Add("Click Area");
             cboActionType.Items.Add("Minimize");
+            cboActionType.Items.Add("Run Script File");
 
             switch (StepData.Action.Type)
             {
@@ -120,6 +127,9 @@ namespace AppRestarter
                     break;
                 case ActionType.Minimize:
                     cboActionType.SelectedIndex = 5;
+                    break;
+                case ActionType.RunScript:
+                    cboActionType.SelectedIndex = 6;
                     break;
                 default:
                     cboActionType.SelectedIndex = 0;
@@ -151,6 +161,7 @@ namespace AppRestarter
             LoadTargets();
 
             txtKeys.Text = StepData.Action.Keys ?? "";
+            txtScriptPath.Text = StepData.Action.ScriptPath ?? "";
             numClickX.Value = StepData.Action.ClickX;
             numClickY.Value = StepData.Action.ClickY;
             chkDoubleClick.Checked = StepData.Action.DoubleClick;
@@ -168,27 +179,40 @@ namespace AppRestarter
             switch (targetType)
             {
                 case TargetType.App:
-                    foreach (var app in _apps.OrderBy(a => a.Name))
-                        cboTarget.Items.Add(app.Name);
+                    foreach (var item in AppTargets.Build(_apps, _pcs, _remoteApps))
+                        cboTarget.Items.Add(item);
                     break;
                 case TargetType.PC:
                     foreach (var pc in _pcs.OrderBy(p => p.Name))
-                        cboTarget.Items.Add(pc.Name);
+                        cboTarget.Items.Add(new TargetItem(pc.Name, pc.Name));
                     break;
                 case TargetType.Group:
                     foreach (var group in _groups.OrderBy(g => g.Name))
-                        cboTarget.Items.Add(group.Name);
+                        cboTarget.Items.Add(new TargetItem(group.Name, group.Name));
                     break;
             }
+
+            // Widen the dropdown list so the full "Name (PC)" text is visible
+            AppTargets.FitDropDownWidth(cboTarget);
 
             // Try to select existing target
             if (!string.IsNullOrWhiteSpace(StepData.Action.TargetId))
             {
-                var index = cboTarget.Items.IndexOf(StepData.Action.TargetId);
-                if (index >= 0)
-                    cboTarget.SelectedIndex = index;
+                for (int i = 0; i < cboTarget.Items.Count; i++)
+                {
+                    if (cboTarget.Items[i] is TargetItem item && item.Value == StepData.Action.TargetId)
+                    {
+                        cboTarget.SelectedIndex = i;
+                        break;
+                    }
+                }
             }
         }
+
+
+        private string GetSelectedTargetValue() =>
+            (cboTarget.SelectedItem as TargetItem)?.Value ?? "";
+
 
         private void cboActionType_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -208,6 +232,11 @@ namespace AppRestarter
             bool showTarget = selectedIndex >= 0 && selectedIndex <= 5; // All actions need a target
             bool showKeys = selectedIndex == 3; // Keyboard Shortcut
             bool showClick = selectedIndex == 4; // Click Area
+            bool showScript = selectedIndex == 6; // Run Script File
+
+            lblScript.Visible = showScript;
+            txtScriptPath.Visible = showScript;
+            btnBrowseScript.Visible = showScript;
 
             lblTarget.Visible = showTarget;
             lblTargetType.Visible = showTarget;
@@ -238,7 +267,7 @@ namespace AppRestarter
 
         private void btnAddWait_Click(object sender, EventArgs e)
         {
-            using var dlg = new AddEditWaitConditionForm(null, _apps, _pcs, _groups);
+            using var dlg = new AddEditWaitConditionForm(null, _apps, _pcs, _groups, _remoteApps);
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 StepData.WaitConditions.Add(dlg.Condition);
@@ -252,7 +281,7 @@ namespace AppRestarter
                 return;
 
             var condition = StepData.WaitConditions[lstWaitConditions.SelectedIndex];
-            using var dlg = new AddEditWaitConditionForm(condition, _apps, _pcs, _groups);
+            using var dlg = new AddEditWaitConditionForm(condition, _apps, _pcs, _groups, _remoteApps);
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 StepData.WaitConditions[lstWaitConditions.SelectedIndex] = dlg.Condition;
@@ -267,6 +296,22 @@ namespace AppRestarter
                 StepData.WaitConditions.RemoveAt(lstWaitConditions.SelectedIndex);
                 LoadWaitConditions();
             }
+        }
+
+        private void btnBrowseScript_Click(object sender, EventArgs e)
+        {
+            using var dlg = new OpenFileDialog
+            {
+                Title = "Select script file",
+                Filter = "Batch scripts (*.bat;*.cmd)|*.bat;*.cmd|All files (*.*)|*.*",
+                CheckFileExists = true
+            };
+            if (!string.IsNullOrWhiteSpace(txtScriptPath.Text))
+            {
+                try { dlg.InitialDirectory = System.IO.Path.GetDirectoryName(txtScriptPath.Text); } catch { }
+            }
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+                txtScriptPath.Text = dlg.FileName;
         }
 
         private void btnPickShortcut_Click(object sender, EventArgs e)
@@ -377,8 +422,15 @@ namespace AppRestarter
                 3 => ActionType.KeyboardShortcut,
                 4 => ActionType.ClickArea,
                 5 => ActionType.Minimize,
+                6 => ActionType.RunScript,
                 _ => ActionType.Start
             };
+
+            if (StepData.Action.Type == ActionType.RunScript && string.IsNullOrWhiteSpace(txtScriptPath.Text))
+            {
+                MessageBox.Show("Please select a script file.", "Run Script File", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             var targetTypeIndex = cboTargetType.SelectedIndex;
             StepData.Action.TargetType = targetTypeIndex switch
@@ -389,8 +441,9 @@ namespace AppRestarter
                 _ => TargetType.App
             };
 
-            StepData.Action.TargetId = cboTarget.SelectedItem?.ToString() ?? "";
+            StepData.Action.TargetId = GetSelectedTargetValue();
             StepData.Action.Keys = txtKeys.Text;
+            StepData.Action.ScriptPath = txtScriptPath.Text.Trim();
             StepData.Action.ClickX = (int)numClickX.Value;
             StepData.Action.ClickY = (int)numClickY.Value;
             StepData.Action.DoubleClick = chkDoubleClick.Checked;
@@ -469,6 +522,7 @@ namespace AppRestarter
                         3 => ActionType.KeyboardShortcut,
                         4 => ActionType.ClickArea,
                         5 => ActionType.Minimize,
+                        6 => ActionType.RunScript,
                         _ => ActionType.Start
                     },
                     TargetType = cboTargetType.SelectedIndex switch
@@ -478,8 +532,9 @@ namespace AppRestarter
                         2 => TargetType.Group,
                         _ => TargetType.App
                     },
-                    TargetId = cboTarget.SelectedItem?.ToString() ?? "",
+                    TargetId = GetSelectedTargetValue(),
                     Keys = txtKeys.Text,
+                    ScriptPath = txtScriptPath.Text.Trim(),
                     ClickX = (int)numClickX.Value,
                     ClickY = (int)numClickY.Value,
                     DoubleClick = chkDoubleClick.Checked

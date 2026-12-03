@@ -12,12 +12,14 @@ namespace AppRestarter
         private readonly List<ApplicationDetails> _apps;
         private readonly List<PcInfo> _pcs;
         private readonly List<GroupDetails> _groups;
+        private readonly List<RemoteAppReference> _remoteApps;
 
         public AddEditWaitConditionForm(
             WaitCondition existing = null,
             List<ApplicationDetails> apps = null,
             List<PcInfo> pcs = null,
-            List<GroupDetails> groups = null)
+            List<GroupDetails> groups = null,
+            List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
 
@@ -27,6 +29,7 @@ namespace AppRestarter
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();
             _groups = groups ?? new List<GroupDetails>();
+            _remoteApps = remoteApps ?? new List<RemoteAppReference>();
 
             Condition = existing ?? new WaitCondition { Type = WaitType.TimeDelay, WaitTimeSeconds = 5 };
 
@@ -59,10 +62,9 @@ namespace AppRestarter
         private void LoadTargets()
         {
             cboTarget.Items.Clear();
-            foreach (var app in _apps.OrderBy(a => a.Name))
-            {
-                cboTarget.Items.Add(app.Name);
-            }
+            foreach (var item in AppTargets.Build(_apps, _pcs, _remoteApps))
+                cboTarget.Items.Add(item);
+            AppTargets.FitDropDownWidth(cboTarget);
         }
 
         private void LoadExistingData()
@@ -71,9 +73,14 @@ namespace AppRestarter
 
             if (!string.IsNullOrWhiteSpace(Condition.AppId))
             {
-                var index = cboTarget.Items.IndexOf(Condition.AppId);
-                if (index >= 0)
-                    cboTarget.SelectedIndex = index;
+                for (int i = 0; i < cboTarget.Items.Count; i++)
+                {
+                    if (cboTarget.Items[i] is TargetItem item && item.Value == Condition.AppId)
+                    {
+                        cboTarget.SelectedIndex = i;
+                        break;
+                    }
+                }
             }
 
             UpdateControlVisibility();
@@ -113,7 +120,7 @@ namespace AppRestarter
             };
 
             Condition.WaitTimeSeconds = (int)numDuration.Value;
-            Condition.AppId = cboTarget.SelectedItem?.ToString() ?? "";
+            Condition.AppId = (cboTarget.SelectedItem as TargetItem)?.Value ?? "";
 
             // Set default timeout for AppRunning if not set
             if (Condition.Type == WaitType.AppRunning && Condition.AppStartTimeoutSeconds == 0)
