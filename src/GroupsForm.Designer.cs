@@ -27,24 +27,24 @@
             // 
             this.lstGroups.FormattingEnabled = true;
             this.lstGroups.ItemHeight = 15;
-            this.lstGroups.Location = new System.Drawing.Point(12, 12);
+            this.lstGroups.Location = new System.Drawing.Point(16, 16);
             this.lstGroups.Name = "lstGroups";
-            this.lstGroups.Size = new System.Drawing.Size(240, 184);
+            this.lstGroups.Size = new System.Drawing.Size(250, 184);
             this.lstGroups.TabIndex = 0;
             this.lstGroups.SelectedIndexChanged += new System.EventHandler(this.lstGroups_SelectedIndexChanged);
             // 
             // txtName
             // 
-            this.txtName.Location = new System.Drawing.Point(12, 221);
+            this.txtName.Location = new System.Drawing.Point(16, 228);
             this.txtName.Name = "txtName";
             this.txtName.PlaceholderText = "Group Name";
-            this.txtName.Size = new System.Drawing.Size(240, 23);
+            this.txtName.Size = new System.Drawing.Size(250, 23);
             this.txtName.TabIndex = 1;
             // 
             // lbl
             // 
             this.lbl.AutoSize = true;
-            this.lbl.Location = new System.Drawing.Point(12, 203);
+            this.lbl.Location = new System.Drawing.Point(16, 208);
             this.lbl.Name = "lbl";
             this.lbl.Size = new System.Drawing.Size(77, 15);
             this.lbl.TabIndex = 2;
@@ -52,36 +52,36 @@
             // 
             // btnAdd
             // 
-            this.btnAdd.Location = new System.Drawing.Point(270, 12);
+            this.btnAdd.Location = new System.Drawing.Point(278, 16);
             this.btnAdd.Name = "btnAdd";
-            this.btnAdd.Size = new System.Drawing.Size(110, 30);
+            this.btnAdd.Size = new System.Drawing.Size(116, 30);
             this.btnAdd.TabIndex = 3;
             this.btnAdd.Text = "Add Group";
             this.btnAdd.Click += new System.EventHandler(this.btnAdd_Click);
             // 
             // btnRename
             // 
-            this.btnRename.Location = new System.Drawing.Point(270, 48);
+            this.btnRename.Location = new System.Drawing.Point(278, 52);
             this.btnRename.Name = "btnRename";
-            this.btnRename.Size = new System.Drawing.Size(110, 30);
+            this.btnRename.Size = new System.Drawing.Size(116, 30);
             this.btnRename.TabIndex = 4;
             this.btnRename.Text = "Rename Group";
             this.btnRename.Click += new System.EventHandler(this.btnRename_Click);
             // 
             // btnDelete
             // 
-            this.btnDelete.Location = new System.Drawing.Point(270, 84);
+            this.btnDelete.Location = new System.Drawing.Point(278, 88);
             this.btnDelete.Name = "btnDelete";
-            this.btnDelete.Size = new System.Drawing.Size(110, 30);
+            this.btnDelete.Size = new System.Drawing.Size(116, 30);
             this.btnDelete.TabIndex = 5;
             this.btnDelete.Text = "Delete Group";
             this.btnDelete.Click += new System.EventHandler(this.btnDelete_Click);
             // 
             // btnClose
             // 
-            this.btnClose.Location = new System.Drawing.Point(270, 166);
+            this.btnClose.Location = new System.Drawing.Point(278, 224);
             this.btnClose.Name = "btnClose";
-            this.btnClose.Size = new System.Drawing.Size(110, 30);
+            this.btnClose.Size = new System.Drawing.Size(116, 30);
             this.btnClose.TabIndex = 6;
             this.btnClose.Text = "Close";
             this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
@@ -89,7 +89,7 @@
             // GroupsForm
             // 
             this.AcceptButton = this.btnAdd;
-            this.ClientSize = new System.Drawing.Size(394, 258);
+            this.ClientSize = new System.Drawing.Size(410, 270);
             this.Controls.Add(this.btnClose);
             this.Controls.Add(this.btnDelete);
             this.Controls.Add(this.btnRename);

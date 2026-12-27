@@ -34,7 +34,7 @@ namespace AppRestarter
             rdoRemote = new RadioButton();
             rdoLocal = new RadioButton();
             lblRemotePc = new Label();
-            cmbRemotePc = new ComboBox();
+            cmbRemotePc = new ThemedComboBox();
             lstRemoteRoutines = new ListBox();
             lblRemoteInfo = new Label();
             groupSteps.SuspendLayout();
@@ -44,7 +44,7 @@ namespace AppRestarter
             // lblName
             // 
             lblName.AutoSize = true;
-            lblName.Location = new Point(12, 85);
+            lblName.Location = new Point(16, 83);
             lblName.Name = "lblName";
             lblName.Size = new Size(86, 15);
             lblName.TabIndex = 0;
@@ -52,15 +52,15 @@ namespace AppRestarter
             // 
             // txtName
             // 
-            txtName.Location = new Point(120, 82);
+            txtName.Location = new Point(130, 80);
             txtName.Name = "txtName";
-            txtName.Size = new Size(400, 23);
+            txtName.Size = new Size(340, 23);
             txtName.TabIndex = 1;
             // 
             // chkAutoStart
             // 
             chkAutoStart.AutoSize = true;
-            chkAutoStart.Location = new Point(530, 85);
+            chkAutoStart.Location = new Point(484, 82);
             chkAutoStart.Name = "chkAutoStart";
             chkAutoStart.Size = new Size(151, 19);
             chkAutoStart.TabIndex = 8;
@@ -75,18 +75,18 @@ namespace AppRestarter
             groupSteps.Controls.Add(btnEditStep);
             groupSteps.Controls.Add(btnAddStep);
             groupSteps.Controls.Add(lstSteps);
-            groupSteps.Location = new Point(12, 120);
+            groupSteps.Location = new Point(16, 114);
             groupSteps.Name = "groupSteps";
-            groupSteps.Size = new Size(671, 300);
+            groupSteps.Size = new Size(664, 300);
             groupSteps.TabIndex = 2;
             groupSteps.TabStop = false;
             groupSteps.Text = "Steps (executed in order)";
             // 
             // btnMoveDown
             // 
-            btnMoveDown.Location = new Point(530, 161);
+            btnMoveDown.Location = new Point(534, 132);
             btnMoveDown.Name = "btnMoveDown";
-            btnMoveDown.Size = new Size(135, 30);
+            btnMoveDown.Size = new Size(118, 30);
             btnMoveDown.TabIndex = 5;
             btnMoveDown.Text = "Move Down";
             btnMoveDown.UseVisualStyleBackColor = true;
@@ -94,9 +94,9 @@ namespace AppRestarter
             // 
             // btnMoveUp
             // 
-            btnMoveUp.Location = new Point(530, 125);
+            btnMoveUp.Location = new Point(534, 96);
             btnMoveUp.Name = "btnMoveUp";
-            btnMoveUp.Size = new Size(135, 30);
+            btnMoveUp.Size = new Size(118, 30);
             btnMoveUp.TabIndex = 4;
             btnMoveUp.Text = "Move Up";
             btnMoveUp.UseVisualStyleBackColor = true;
@@ -104,9 +104,9 @@ namespace AppRestarter
             // 
             // btnRemoveStep
             // 
-            btnRemoveStep.Location = new Point(530, 197);
+            btnRemoveStep.Location = new Point(534, 168);
             btnRemoveStep.Name = "btnRemoveStep";
-            btnRemoveStep.Size = new Size(135, 30);
+            btnRemoveStep.Size = new Size(118, 30);
             btnRemoveStep.TabIndex = 3;
             btnRemoveStep.Text = "Remove";
             btnRemoveStep.UseVisualStyleBackColor = true;
@@ -114,9 +114,9 @@ namespace AppRestarter
             // 
             // btnEditStep
             // 
-            btnEditStep.Location = new Point(530, 89);
+            btnEditStep.Location = new Point(534, 60);
             btnEditStep.Name = "btnEditStep";
-            btnEditStep.Size = new Size(135, 30);
+            btnEditStep.Size = new Size(118, 30);
             btnEditStep.TabIndex = 2;
             btnEditStep.Text = "Edit";
             btnEditStep.UseVisualStyleBackColor = true;
@@ -124,9 +124,9 @@ namespace AppRestarter
             // 
             // btnAddStep
             // 
-            btnAddStep.Location = new Point(530, 22);
+            btnAddStep.Location = new Point(534, 24);
             btnAddStep.Name = "btnAddStep";
-            btnAddStep.Size = new Size(135, 30);
+            btnAddStep.Size = new Size(118, 30);
             btnAddStep.TabIndex = 1;
             btnAddStep.Text = "Add Step";
             btnAddStep.UseVisualStyleBackColor = true;
@@ -136,16 +136,16 @@ namespace AppRestarter
             // 
             lstSteps.FormattingEnabled = true;
             lstSteps.ItemHeight = 15;
-            lstSteps.Location = new Point(6, 22);
+            lstSteps.Location = new Point(12, 24);
             lstSteps.Name = "lstSteps";
             lstSteps.Size = new Size(510, 259);
             lstSteps.TabIndex = 0;
             // 
             // btnSave
             // 
-            btnSave.Location = new Point(583, 430);
+            btnSave.Location = new Point(492, 426);
             btnSave.Name = "btnSave";
-            btnSave.Size = new Size(100, 32);
+            btnSave.Size = new Size(90, 30);
             btnSave.TabIndex = 3;
             btnSave.Text = "Save";
             btnSave.UseVisualStyleBackColor = true;
@@ -154,18 +154,18 @@ namespace AppRestarter
             // btnCancel
             // 
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(440, 430);
+            btnCancel.Location = new Point(590, 426);
             btnCancel.Name = "btnCancel";
-            btnCancel.Size = new Size(100, 32);
+            btnCancel.Size = new Size(90, 30);
             btnCancel.TabIndex = 4;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
             // 
             // btnDelete
             // 
-            btnDelete.Location = new Point(12, 430);
+            btnDelete.Location = new Point(16, 426);
             btnDelete.Name = "btnDelete";
-            btnDelete.Size = new Size(100, 32);
+            btnDelete.Size = new Size(90, 30);
             btnDelete.TabIndex = 5;
             btnDelete.Text = "Delete";
             btnDelete.UseVisualStyleBackColor = true;
@@ -176,9 +176,9 @@ namespace AppRestarter
             // 
             grpMode.Controls.Add(rdoRemote);
             grpMode.Controls.Add(rdoLocal);
-            grpMode.Location = new Point(12, 12);
+            grpMode.Location = new Point(16, 12);
             grpMode.Name = "grpMode";
-            grpMode.Size = new Size(640, 60);
+            grpMode.Size = new Size(664, 56);
             grpMode.TabIndex = 6;
             grpMode.TabStop = false;
             grpMode.Text = "Routine Type";
@@ -186,7 +186,7 @@ namespace AppRestarter
             // rdoRemote
             // 
             rdoRemote.AutoSize = true;
-            rdoRemote.Location = new Point(180, 25);
+            rdoRemote.Location = new Point(180, 24);
             rdoRemote.Name = "rdoRemote";
             rdoRemote.Size = new Size(165, 19);
             rdoRemote.TabIndex = 1;
@@ -198,7 +198,7 @@ namespace AppRestarter
             // 
             rdoLocal.AutoSize = true;
             rdoLocal.Checked = true;
-            rdoLocal.Location = new Point(20, 25);
+            rdoLocal.Location = new Point(16, 24);
             rdoLocal.Name = "rdoLocal";
             rdoLocal.Size = new Size(97, 19);
             rdoLocal.TabIndex = 0;
@@ -210,7 +210,7 @@ namespace AppRestarter
             // lblRemotePc
             // 
             lblRemotePc.AutoSize = true;
-            lblRemotePc.Location = new Point(12, 85);
+            lblRemotePc.Location = new Point(16, 83);
             lblRemotePc.Name = "lblRemotePc";
             lblRemotePc.Size = new Size(59, 15);
             lblRemotePc.TabIndex = 7;
@@ -221,9 +221,9 @@ namespace AppRestarter
             // 
             cmbRemotePc.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbRemotePc.FormattingEnabled = true;
-            cmbRemotePc.Location = new Point(120, 82);
+            cmbRemotePc.Location = new Point(130, 80);
             cmbRemotePc.Name = "cmbRemotePc";
-            cmbRemotePc.Size = new Size(300, 23);
+            cmbRemotePc.Size = new Size(290, 23);
             cmbRemotePc.TabIndex = 8;
             cmbRemotePc.Visible = false;
             cmbRemotePc.SelectedIndexChanged += cmbRemotePc_SelectedIndexChanged;
@@ -232,18 +232,19 @@ namespace AppRestarter
             //
             lstRemoteRoutines.FormattingEnabled = true;
             lstRemoteRoutines.ItemHeight = 15;
-            lstRemoteRoutines.Location = new Point(12, 120);
+            lstRemoteRoutines.Location = new Point(16, 114);
             lstRemoteRoutines.Name = "lstRemoteRoutines";
-            lstRemoteRoutines.Size = new Size(671, 289);
+            lstRemoteRoutines.Size = new Size(664, 300);
             lstRemoteRoutines.TabIndex = 9;
             lstRemoteRoutines.Visible = false;
             lstRemoteRoutines.SelectedIndexChanged += lstRemoteRoutines_SelectedIndexChanged;
             //
             // lblRemoteInfo
             //
-            lblRemoteInfo.Location = new Point(430, 86);
+            lblRemoteInfo.AutoEllipsis = true;
+            lblRemoteInfo.Location = new Point(430, 83);
             lblRemoteInfo.Name = "lblRemoteInfo";
-            lblRemoteInfo.Size = new Size(253, 20);
+            lblRemoteInfo.Size = new Size(250, 20);
             lblRemoteInfo.TabIndex = 10;
             lblRemoteInfo.Text = "";
             lblRemoteInfo.Visible = false;
@@ -252,7 +253,7 @@ namespace AppRestarter
             // 
             AcceptButton = btnSave;
             CancelButton = btnCancel;
-            ClientSize = new Size(695, 474);
+            ClientSize = new Size(696, 472);
             Controls.Add(lblRemoteInfo);
             Controls.Add(lstRemoteRoutines);
             Controls.Add(cmbRemotePc);

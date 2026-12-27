@@ -53,13 +53,10 @@ namespace AppRestarter
 
         // ---------- CARD STYLE HELPERS (APPS) ----------
 
-        private static readonly Color CardNormalBack = Color.FromArgb(31, 41, 55); // #1f2937
-        private static readonly Color CardHoverBack = Color.FromArgb(51, 65, 85); // #334155
-
         private void StyleGroupPanel(Panel panel)
         {
-            panel.BackColor = Color.FromArgb(15, 23, 42);
-            panel.ForeColor = Color.FromArgb(229, 231, 235);
+            panel.BackColor = Theme.Surface;
+            panel.ForeColor = Theme.Text;
             panel.Padding = new Padding(5, 8, 5, 12);
             panel.Margin = new Padding(0, 8, 0, 4);      // no horizontal margin -> no horiz scroll
             panel.BorderStyle = BorderStyle.FixedSingle;
@@ -79,8 +76,8 @@ namespace AppRestarter
             int scaledWidth = (int)(200 * Math.Max(1.0f, fontScale));
             int scaledHeight = (int)(42 * Math.Max(1.0f, fontScale));
 
-            panel.BackColor = CardNormalBack;
-            panel.ForeColor = Color.FromArgb(229, 231, 235);
+            panel.BackColor = Theme.SurfaceRaised;
+            panel.ForeColor = Theme.Text;
             panel.Padding = new Padding(6, 3, 6, 3);
             panel.Margin = new Padding(6);
             panel.Width = scaledWidth;
@@ -93,7 +90,7 @@ namespace AppRestarter
         {
             void HandleEnter(object _, EventArgs __)
             {
-                card.BackColor = CardHoverBack;
+                card.BackColor = Theme.SurfaceHover;
             }
 
             void HandleLeave(object _, EventArgs __)
@@ -101,7 +98,7 @@ namespace AppRestarter
                 var pos = card.PointToClient(Cursor.Position);
                 if (!card.ClientRectangle.Contains(pos))
                 {
-                    card.BackColor = CardNormalBack;
+                    card.BackColor = Theme.SurfaceRaised;
                 }
             }
 
@@ -166,7 +163,7 @@ namespace AppRestarter
                 var empty = new Label
                 {
                     AutoSize = true,
-                    ForeColor = Color.FromArgb(148, 163, 184),
+                    ForeColor = Theme.TextMuted,
                     Margin = new Padding(8),
                     Text = "No applications configured yet. Click 'Add New App' to get started."
                 };
@@ -247,7 +244,7 @@ namespace AppRestarter
                     Location = new Point(padLeft, padTop),
                     Size = new Size(innerWidth, 30),
                 };
-                headerPanel.Location = new Point(-5, 0);
+                headerPanel.Location = new Point(0, 0);
                 var boldFont = FontManager.GetFont(1.0f, FontStyle.Bold);
                 var regularFont = FontManager.GetFont(1.0f, FontStyle.Regular);
 
@@ -256,13 +253,14 @@ namespace AppRestarter
                     Text = $"Restart {headerTitle} Apps",
                     AutoSize = true,
                     Font = regularFont,
-                    BackColor = Color.FromArgb(15, 89, 117), // Restart button Color
-                    ForeColor = Color.FromArgb(250, 250, 250),
+                    BackColor = Theme.GroupAction, // Restart button Color
+                    ForeColor = Theme.Text,
                     FlatStyle = FlatStyle.Flat,
                     MinimumSize = new Size(98, 23)
                 };
                 btnRestartGroup.FlatAppearance.BorderSize = 0;
                 headerPanel.Controls.Add(btnRestartGroup);
+                headerPanel.Height = Math.Max(30, btnRestartGroup.PreferredSize.Height);
 
                 btnRestartGroup.Click += async (s, e) =>
                 {
@@ -292,7 +290,7 @@ namespace AppRestarter
                 btnRestartGroup.MouseUp += (s, e) =>
                 {
                     if (e.Button != MouseButtons.Right) return;
-                    var menu = new ContextMenuStrip();
+                    var menu = Theme.CreateContextMenu();
 
                     menu.Items.Add("Stop group").Click += async (ms, me) =>
                     {
@@ -403,7 +401,7 @@ namespace AppRestarter
                         AutoSize = false,
                         Text = string.IsNullOrWhiteSpace(app.Name) ? "(no name)" : app.Name,
                         Font = nameFont,
-                        ForeColor = app.Enabled ? Color.FromArgb(243, 244, 246) : Color.FromArgb(100, 116, 139),
+                        ForeColor = app.Enabled ? Theme.Text : Theme.TextDisabled,
                         Location = new Point(6, 4),
                         Size = new Size(appCard.Width - 30, nameFont.Height + 2),
                         AutoEllipsis = true
@@ -415,7 +413,7 @@ namespace AppRestarter
                         AutoSize = true,
                         Text = metaText,
                         Font = metaFont,
-                        ForeColor = app.Enabled ? Color.FromArgb(148, 163, 184) : Color.FromArgb(71, 85, 105),
+                        ForeColor = app.Enabled ? Theme.TextMuted : Theme.TextFaint,
                         MaximumSize = new Size(appCard.Width - 30, 0),
                         AutoEllipsis = true
                     };
@@ -434,7 +432,7 @@ namespace AppRestarter
                         ForeColor = AppStatusManager.StatusGray,
                         Size = new Size(dotSize, dotSize),
                         TextAlign = ContentAlignment.MiddleCenter,
-                        Location = new Point(appCard.Width - dotSize, (appCard.Height) - (dotSize) - 4)
+                        Location = new Point(appCard.Width - dotSize - 4, appCard.Height - dotSize - 4)
                     };
 
                     // If we already know the last state of this app, keep that color when rebuilding the UI
@@ -469,7 +467,7 @@ namespace AppRestarter
                     }
 
                     // Context menu for stop/edit
-                    var ctxMenu = new ContextMenuStrip();
+                    var ctxMenu = Theme.CreateContextMenu();
 
 
                     ctxMenu.Items.Add("Stop").Click += (ms, me) => StopApp(index);
@@ -496,7 +494,7 @@ namespace AppRestarter
                     }
                     else
                     {
-                        appCard.BackColor = Color.FromArgb(15, 23, 42); // Dimmed background
+                        appCard.BackColor = Theme.Surface; // Dimmed background
                         appCard.Cursor = Cursors.Default;
                     }
 

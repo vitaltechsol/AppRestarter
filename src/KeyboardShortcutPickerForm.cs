@@ -11,7 +11,8 @@ namespace AppRestarter
         public KeyboardShortcutPickerForm(string existingKeys = "")
         {
             InitializeComponent();
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
+            lblHelp.ForeColor = Theme.TextMuted;
 
             // Parse existing keys if provided
             if (!string.IsNullOrWhiteSpace(existingKeys))

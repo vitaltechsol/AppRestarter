@@ -41,8 +41,7 @@
             // lblTitle
             // 
             lblTitle.AutoSize = true;
-            lblTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            lblTitle.Location = new Point(18, 14);
+            lblTitle.Location = new Point(16, 14);
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(161, 20);
             lblTitle.TabIndex = 0;
@@ -51,7 +50,7 @@
             // lblDiscoveryStatus
             // 
             lblDiscoveryStatus.AutoSize = true;
-            lblDiscoveryStatus.Location = new Point(18, 46);
+            lblDiscoveryStatus.Location = new Point(16, 50);
             lblDiscoveryStatus.Name = "lblDiscoveryStatus";
             lblDiscoveryStatus.Size = new Size(200, 15);
             lblDiscoveryStatus.TabIndex = 10;
@@ -59,9 +58,9 @@
             // 
             // btnRescan
             // 
-            btnRescan.Location = new Point(286, 42);
+            btnRescan.Location = new Point(278, 44);
             btnRescan.Name = "btnRescan";
-            btnRescan.Size = new Size(78, 25);
+            btnRescan.Size = new Size(90, 27);
             btnRescan.TabIndex = 11;
             btnRescan.Text = "Rescan";
             btnRescan.UseVisualStyleBackColor = true;
@@ -70,68 +69,64 @@
             // listDiscovered
             // 
             listDiscovered.FormattingEnabled = true;
-            listDiscovered.Location = new Point(18, 68);
+            listDiscovered.Location = new Point(16, 78);
             listDiscovered.Name = "listDiscovered";
-            listDiscovered.Size = new Size(346, 95);
+            listDiscovered.Size = new Size(352, 94);
             listDiscovered.TabIndex = 12;
             listDiscovered.SelectedIndexChanged += listDiscovered_SelectedIndexChanged;
             // 
             // pnlDiscoverySeparator
             // 
-            pnlDiscoverySeparator.BackColor = System.Drawing.Color.FromArgb(55, 65, 81);
-            pnlDiscoverySeparator.Location = new Point(18, 173);
+            pnlDiscoverySeparator.Location = new Point(16, 184);
             pnlDiscoverySeparator.Name = "pnlDiscoverySeparator";
-            pnlDiscoverySeparator.Size = new Size(346, 1);
+            pnlDiscoverySeparator.Size = new Size(352, 1);
             pnlDiscoverySeparator.TabIndex = 13;
             // 
             // lblManualHint
             // 
             lblManualHint.AutoSize = false;
-            lblManualHint.ForeColor = System.Drawing.Color.FromArgb(148, 163, 184);
-            lblManualHint.Location = new Point(18, 181);
+            lblManualHint.Location = new Point(16, 190);
             lblManualHint.Name = "lblManualHint";
-            lblManualHint.Size = new Size(346, 18);
+            lblManualHint.Size = new Size(352, 20);
             lblManualHint.TabIndex = 14;
             lblManualHint.Text = "\u2014 or enter manually \u2014";
             lblManualHint.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // lblName
             // 
-            lblName.Location = new Point(18, 206);
+            lblName.AutoSize = true;
+            lblName.Location = new Point(16, 216);
             lblName.Name = "lblName";
-            lblName.Size = new Size(140, 23);
             lblName.TabIndex = 1;
             lblName.Text = "PC Name";
-            lblName.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // txtName
             // 
-            txtName.Location = new Point(18, 227);
+            txtName.Location = new Point(16, 236);
             txtName.Name = "txtName";
-            txtName.Size = new Size(346, 23);
+            txtName.Size = new Size(352, 23);
             txtName.TabIndex = 0;
             // 
             // lblIp
             // 
-            lblIp.Location = new Point(18, 259);
+            lblIp.AutoSize = true;
+            lblIp.Location = new Point(16, 270);
             lblIp.Name = "lblIp";
-            lblIp.Size = new Size(200, 23);
             lblIp.TabIndex = 2;
             lblIp.Text = "PC IP (e.g. 192.168.1.10)";
-            lblIp.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // txtIp
             // 
-            txtIp.Location = new Point(18, 280);
+            txtIp.Location = new Point(16, 290);
             txtIp.Name = "txtIp";
-            txtIp.Size = new Size(346, 23);
+            txtIp.Size = new Size(352, 23);
             txtIp.TabIndex = 1;
             // 
             // btnSave
             // 
-            btnSave.Location = new Point(198, 316);
+            btnSave.Location = new Point(180, 330);
             btnSave.Name = "btnSave";
-            btnSave.Size = new Size(78, 30);
+            btnSave.Size = new Size(90, 30);
             btnSave.TabIndex = 2;
             btnSave.Text = "Save";
             btnSave.UseVisualStyleBackColor = true;
@@ -139,9 +134,9 @@
             // 
             // btnCancel
             // 
-            btnCancel.Location = new Point(286, 316);
+            btnCancel.Location = new Point(278, 330);
             btnCancel.Name = "btnCancel";
-            btnCancel.Size = new Size(78, 30);
+            btnCancel.Size = new Size(90, 30);
             btnCancel.TabIndex = 3;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
@@ -153,7 +148,7 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = btnCancel;
-            ClientSize = new Size(384, 358);
+            ClientSize = new Size(384, 376);
             Controls.Add(btnCancel);
             Controls.Add(btnSave);
             Controls.Add(txtIp);

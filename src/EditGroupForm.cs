@@ -15,6 +15,7 @@ namespace AppRestarter
         public EditGroupForm(GroupDetails group, List<GroupDetails> allGroups)
         {
             InitializeComponent();
+            Theme.Apply(this);
 
             _originalGroupName = group?.Name ?? "";
             _allGroups = allGroups ?? new List<GroupDetails>();

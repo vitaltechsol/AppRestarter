@@ -56,8 +56,7 @@ namespace AppRestarter
         {
             InitializeComponent();
 
-            // Apply current font settings
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
 
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();
@@ -339,7 +338,7 @@ namespace AppRestarter
         {
             _isRecording = true;
             btnRecordMouse.Text = "⏹️ Recording... (Press R)";
-            btnRecordMouse.BackColor = System.Drawing.Color.LightCoral;
+            Theme.StyleDangerButton(btnRecordMouse);
 
             // Set up the keyboard hook
             _hookCallback = HookCallback;
@@ -354,7 +353,7 @@ namespace AppRestarter
         {
             _isRecording = false;
             btnRecordMouse.Text = "🔴 Record Position (Press R)";
-            btnRecordMouse.BackColor = System.Drawing.SystemColors.Control;
+            Theme.StyleButton(btnRecordMouse);
 
             // Unhook the keyboard
             if (_hookID != IntPtr.Zero)

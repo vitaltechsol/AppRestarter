@@ -14,8 +14,8 @@ namespace AppRestarter
         {
             InitializeComponent();
 
-            // Apply current font settings
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
+            Theme.StyleDangerButton(btnDelete);
 
             Groups = existingGroups?.Select(g => g.Name)
                                    .Distinct(StringComparer.OrdinalIgnoreCase)

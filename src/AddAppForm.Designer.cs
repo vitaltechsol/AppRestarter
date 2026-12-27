@@ -23,7 +23,7 @@
             txtPath = new TextBox();
             btnBrowse = new Button();
             lblClientIP = new Label();
-            cboClientPc = new ComboBox();
+            cboClientPc = new ThemedComboBox();
             chkAutoStart = new CheckBox();
             numDelay = new NumericUpDown();
             btnSave = new Button();
@@ -33,130 +33,122 @@
             chkStartMinimized = new CheckBox();
             chkNoWarn = new CheckBox();
             lblGroup = new Label();
-            chkListGroups = new CheckedListBox();
+            chkListGroups = new ThemedCheckedListBox();
             btnManageGroups = new Button();
             ((System.ComponentModel.ISupportInitialize)numDelay).BeginInit();
             SuspendLayout();
             // 
             // lblName
             // 
-            lblName.Location = new Point(2, 39);
+            lblName.AutoSize = true;
+            lblName.Location = new Point(16, 53);
             lblName.Name = "lblName";
-            lblName.Size = new Size(177, 43);
             lblName.TabIndex = 2;
             lblName.Text = "Application Name:";
-            lblName.TextAlign = ContentAlignment.MiddleRight;
             // 
             // txtName
             // 
-            txtName.Location = new Point(185, 50);
+            txtName.Location = new Point(154, 50);
             txtName.Name = "txtName";
-            txtName.Size = new Size(250, 23);
-            txtName.TabIndex = 3;
+            txtName.Size = new Size(330, 23);
+            txtName.TabIndex = 1;
             // 
             // lblProcess
             // 
-            lblProcess.Location = new Point(-12, 114);
+            lblProcess.AutoSize = true;
+            lblProcess.Location = new Point(16, 121);
             lblProcess.Name = "lblProcess";
-            lblProcess.Size = new Size(191, 40);
             lblProcess.TabIndex = 4;
             lblProcess.Text = "or Process Name:";
-            lblProcess.TextAlign = ContentAlignment.MiddleRight;
             // 
             // txtProcess
             // 
-            txtProcess.Location = new Point(185, 124);
+            txtProcess.Location = new Point(154, 118);
             txtProcess.Name = "txtProcess";
-            txtProcess.Size = new Size(250, 23);
-            txtProcess.TabIndex = 5;
+            txtProcess.Size = new Size(330, 23);
+            txtProcess.TabIndex = 4;
             // 
             // lblPath
             // 
-            lblPath.Location = new Point(-12, 79);
+            lblPath.AutoSize = true;
+            lblPath.Location = new Point(16, 87);
             lblPath.Name = "lblPath";
-            lblPath.Size = new Size(191, 39);
             lblPath.TabIndex = 6;
             lblPath.Text = "Application Path:";
-            lblPath.TextAlign = ContentAlignment.MiddleRight;
             // 
             // txtPath
             // 
-            txtPath.Location = new Point(185, 87);
+            txtPath.Location = new Point(154, 84);
             txtPath.Name = "txtPath";
-            txtPath.Size = new Size(210, 23);
-            txtPath.TabIndex = 7;
+            txtPath.Size = new Size(236, 23);
+            txtPath.TabIndex = 2;
             // 
             // btnBrowse
             // 
-            btnBrowse.AutoSize = true;
-            btnBrowse.Location = new Point(416, 86);
+            btnBrowse.Location = new Point(398, 83);
             btnBrowse.Name = "btnBrowse";
-            btnBrowse.Size = new Size(73, 25);
-            btnBrowse.TabIndex = 8;
+            btnBrowse.Size = new Size(86, 25);
+            btnBrowse.TabIndex = 3;
             btnBrowse.Text = "Select App";
             btnBrowse.Click += btnBrowse_Click;
             // 
             // lblClientIP
             // 
-            lblClientIP.Location = new Point(2, 8);
+            lblClientIP.AutoSize = true;
+            lblClientIP.Location = new Point(16, 19);
             lblClientIP.Name = "lblClientIP";
-            lblClientIP.Size = new Size(177, 30);
             lblClientIP.TabIndex = 9;
             lblClientIP.Text = "Select PC:";
-            lblClientIP.TextAlign = ContentAlignment.MiddleRight;
             // 
             // cboClientPc
             // 
             cboClientPc.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboClientPc.Location = new Point(185, 13);
+            cboClientPc.Location = new Point(154, 16);
             cboClientPc.Name = "cboClientPc";
-            cboClientPc.Size = new Size(250, 23);
-            cboClientPc.TabIndex = 10;
+            cboClientPc.Size = new Size(330, 23);
+            cboClientPc.TabIndex = 0;
             // 
             // chkAutoStart
             // 
             chkAutoStart.AutoSize = true;
-            chkAutoStart.Location = new Point(200, 154);
+            chkAutoStart.Location = new Point(154, 154);
             chkAutoStart.Name = "chkAutoStart";
             chkAutoStart.Size = new Size(152, 19);
-            chkAutoStart.TabIndex = 11;
+            chkAutoStart.TabIndex = 5;
             chkAutoStart.Text = "Auto-start this app after";
             // 
             // numDelay
             // 
-            numDelay.Location = new Point(385, 153);
+            numDelay.Location = new Point(348, 152);
             numDelay.Maximum = new decimal(new int[] { 300, 0, 0, 0 });
             numDelay.Name = "numDelay";
-            numDelay.Size = new Size(50, 23);
-            numDelay.TabIndex = 1;
+            numDelay.Size = new Size(56, 23);
+            numDelay.TabIndex = 6;
             // 
             // btnSave
             // 
-            btnSave.AutoSize = true;
-            btnSave.Location = new Point(381, 329);
+            btnSave.Location = new Point(296, 350);
             btnSave.Name = "btnSave";
-            btnSave.Size = new Size(80, 30);
-            btnSave.TabIndex = 12;
+            btnSave.Size = new Size(90, 30);
+            btnSave.TabIndex = 11;
             btnSave.Text = "Save";
             btnSave.Click += btnSave_Click;
             // 
             // btnCancel
             // 
-            btnCancel.AutoSize = true;
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(272, 329);
+            btnCancel.Location = new Point(394, 350);
             btnCancel.Name = "btnCancel";
-            btnCancel.Size = new Size(80, 30);
-            btnCancel.TabIndex = 13;
+            btnCancel.Size = new Size(90, 30);
+            btnCancel.TabIndex = 12;
             btnCancel.Text = "Cancel";
             // 
             // btnDelete
             // 
-            btnDelete.AutoSize = true;
-            btnDelete.Location = new Point(165, 329);
+            btnDelete.Location = new Point(16, 350);
             btnDelete.Name = "btnDelete";
-            btnDelete.Size = new Size(80, 30);
-            btnDelete.TabIndex = 14;
+            btnDelete.Size = new Size(90, 30);
+            btnDelete.TabIndex = 13;
             btnDelete.Text = "Delete";
             btnDelete.Visible = false;
             btnDelete.Click += btnDelete_Click;
@@ -164,7 +156,7 @@
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(453, 155);
+            label1.Location = new Point(410, 155);
             label1.Name = "label1";
             label1.Size = new Size(50, 15);
             label1.TabIndex = 15;
@@ -173,25 +165,25 @@
             // chkStartMinimized
             // 
             chkStartMinimized.AutoSize = true;
-            chkStartMinimized.Location = new Point(200, 184);
+            chkStartMinimized.Location = new Point(154, 182);
             chkStartMinimized.Name = "chkStartMinimized";
             chkStartMinimized.Size = new Size(139, 19);
-            chkStartMinimized.TabIndex = 16;
+            chkStartMinimized.TabIndex = 7;
             chkStartMinimized.Text = "Auto-start minimized";
             // 
             // chkNoWarn
             // 
             chkNoWarn.AutoSize = true;
-            chkNoWarn.Location = new Point(200, 214);
+            chkNoWarn.Location = new Point(154, 209);
             chkNoWarn.Name = "chkNoWarn";
             chkNoWarn.Size = new Size(169, 19);
-            chkNoWarn.TabIndex = 17;
+            chkNoWarn.TabIndex = 8;
             chkNoWarn.Text = "Don't warn when restarting";
             // 
             // lblGroup
             // 
             lblGroup.AutoSize = true;
-            lblGroup.Location = new Point(65, 244);
+            lblGroup.Location = new Point(16, 240);
             lblGroup.Name = "lblGroup";
             lblGroup.Size = new Size(48, 15);
             lblGroup.TabIndex = 0;
@@ -201,18 +193,17 @@
             // chkListGroups
             // 
             chkListGroups.CheckOnClick = true;
-            chkListGroups.Location = new Point(185, 241);
+            chkListGroups.Location = new Point(154, 240);
             chkListGroups.Name = "chkListGroups";
-            chkListGroups.Size = new Size(195, 76);
-            chkListGroups.TabIndex = 1;
+            chkListGroups.Size = new Size(236, 94);
+            chkListGroups.TabIndex = 9;
             // 
             // btnManageGroups
             // 
-            btnManageGroups.AutoSize = true;
-            btnManageGroups.Location = new Point(396, 239);
+            btnManageGroups.Location = new Point(398, 240);
             btnManageGroups.Name = "btnManageGroups";
-            btnManageGroups.Size = new Size(75, 25);
-            btnManageGroups.TabIndex = 18;
+            btnManageGroups.Size = new Size(86, 25);
+            btnManageGroups.TabIndex = 10;
             btnManageGroups.Text = "Manage";
             btnManageGroups.UseVisualStyleBackColor = true;
             btnManageGroups.Click += btnManageGroups_Click;
@@ -221,7 +212,7 @@
             // 
             AcceptButton = btnSave;
             CancelButton = btnCancel;
-            ClientSize = new Size(708, 370);
+            ClientSize = new Size(500, 396);
             Controls.Add(btnManageGroups);
             Controls.Add(lblGroup);
             Controls.Add(chkListGroups);

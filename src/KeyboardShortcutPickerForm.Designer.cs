@@ -23,7 +23,7 @@ namespace AppRestarter
             chkAlt = new CheckBox();
             chkCtrl = new CheckBox();
             lblKey = new Label();
-            cboKey = new ComboBox();
+            cboKey = new ThemedComboBox();
             lblPreview = new Label();
             txtPreview = new TextBox();
             btnOK = new Button();
@@ -38,9 +38,9 @@ namespace AppRestarter
             groupModifiers.Controls.Add(chkShift);
             groupModifiers.Controls.Add(chkAlt);
             groupModifiers.Controls.Add(chkCtrl);
-            groupModifiers.Location = new Point(12, 12);
+            groupModifiers.Location = new Point(16, 12);
             groupModifiers.Name = "groupModifiers";
-            groupModifiers.Size = new Size(460, 60);
+            groupModifiers.Size = new Size(452, 60);
             groupModifiers.TabIndex = 0;
             groupModifiers.TabStop = false;
             groupModifiers.Text = "Modifiers";
@@ -48,7 +48,7 @@ namespace AppRestarter
             // chkWin
             // 
             chkWin.AutoSize = true;
-            chkWin.Location = new Point(250, 25);
+            chkWin.Location = new Point(280, 26);
             chkWin.Name = "chkWin";
             chkWin.Size = new Size(80, 19);
             chkWin.TabIndex = 3;
@@ -59,7 +59,7 @@ namespace AppRestarter
             // chkShift
             // 
             chkShift.AutoSize = true;
-            chkShift.Location = new Point(170, 25);
+            chkShift.Location = new Point(190, 26);
             chkShift.Name = "chkShift";
             chkShift.Size = new Size(50, 19);
             chkShift.TabIndex = 2;
@@ -70,7 +70,7 @@ namespace AppRestarter
             // chkAlt
             // 
             chkAlt.AutoSize = true;
-            chkAlt.Location = new Point(100, 25);
+            chkAlt.Location = new Point(110, 26);
             chkAlt.Name = "chkAlt";
             chkAlt.Size = new Size(41, 19);
             chkAlt.TabIndex = 1;
@@ -81,7 +81,7 @@ namespace AppRestarter
             // chkCtrl
             // 
             chkCtrl.AutoSize = true;
-            chkCtrl.Location = new Point(20, 25);
+            chkCtrl.Location = new Point(16, 26);
             chkCtrl.Name = "chkCtrl";
             chkCtrl.Size = new Size(45, 19);
             chkCtrl.TabIndex = 0;
@@ -92,7 +92,7 @@ namespace AppRestarter
             // lblKey
             // 
             lblKey.AutoSize = true;
-            lblKey.Location = new Point(12, 85);
+            lblKey.Location = new Point(16, 89);
             lblKey.Name = "lblKey";
             lblKey.Size = new Size(29, 15);
             lblKey.TabIndex = 1;
@@ -112,7 +112,7 @@ namespace AppRestarter
             "HOME", "END", "PGUP", "PGDN",
             "INSERT"
             });
-            cboKey.Location = new Point(70, 82);
+            cboKey.Location = new Point(130, 86);
             cboKey.Name = "cboKey";
             cboKey.Size = new Size(150, 23);
             cboKey.TabIndex = 2;
@@ -121,7 +121,7 @@ namespace AppRestarter
             // lblPreview
             // 
             lblPreview.AutoSize = true;
-            lblPreview.Location = new Point(12, 120);
+            lblPreview.Location = new Point(16, 123);
             lblPreview.Name = "lblPreview";
             lblPreview.Size = new Size(102, 15);
             lblPreview.TabIndex = 3;
@@ -129,15 +129,15 @@ namespace AppRestarter
             // 
             // txtPreview
             // 
-            txtPreview.Location = new Point(120, 117);
+            txtPreview.Location = new Point(130, 120);
             txtPreview.Name = "txtPreview";
             txtPreview.ReadOnly = true;
-            txtPreview.Size = new Size(352, 23);
+            txtPreview.Size = new Size(338, 23);
             txtPreview.TabIndex = 4;
             // 
             // btnOK
             // 
-            btnOK.Location = new Point(292, 195);
+            btnOK.Location = new Point(280, 200);
             btnOK.Name = "btnOK";
             btnOK.Size = new Size(90, 30);
             btnOK.TabIndex = 5;
@@ -148,7 +148,7 @@ namespace AppRestarter
             // btnCancel
             // 
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(388, 195);
+            btnCancel.Location = new Point(378, 200);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(90, 30);
             btnCancel.TabIndex = 6;
@@ -158,10 +158,9 @@ namespace AppRestarter
             // 
             // lblHelp
             // 
-            lblHelp.ForeColor = SystemColors.GrayText;
-            lblHelp.Location = new Point(12, 150);
+            lblHelp.Location = new Point(16, 154);
             lblHelp.Name = "lblHelp";
-            lblHelp.Size = new Size(460, 35);
+            lblHelp.Size = new Size(452, 36);
             lblHelp.TabIndex = 7;
             lblHelp.Text = "Select modifier keys and a main key to create a keyboard shortcut. The shortcut will be sent to the target application.";
             // 
@@ -169,7 +168,7 @@ namespace AppRestarter
             // 
             AcceptButton = btnOK;
             CancelButton = btnCancel;
-            ClientSize = new Size(484, 237);
+            ClientSize = new Size(484, 246);
             Controls.Add(lblHelp);
             Controls.Add(btnCancel);
             Controls.Add(btnOK);

@@ -40,11 +40,11 @@ namespace AppRestarter
             txtScriptPath = new TextBox();
             btnBrowseScript = new Button();
             lblTarget = new Label();
-            cboTarget = new ComboBox();
+            cboTarget = new ThemedComboBox();
             lblTargetType = new Label();
-            cboTargetType = new ComboBox();
+            cboTargetType = new ThemedComboBox();
             lblActionType = new Label();
-            cboActionType = new ComboBox();
+            cboActionType = new ThemedComboBox();
             btnTest = new Button();
             btnSave = new Button();
             btnCancel = new Button();
@@ -62,18 +62,18 @@ namespace AppRestarter
             groupWait.Controls.Add(btnMoveUpWait);
             groupWait.Controls.Add(btnMoveDownWait);
             groupWait.Controls.Add(lstWaitConditions);
-            groupWait.Location = new Point(12, 12);
+            groupWait.Location = new Point(16, 12);
             groupWait.Name = "groupWait";
-            groupWait.Size = new Size(560, 150);
+            groupWait.Size = new Size(552, 152);
             groupWait.TabIndex = 0;
             groupWait.TabStop = false;
             groupWait.Text = "Optional wait conditions: (executed in order)";
             // 
             // btnRemoveWait
             // 
-            btnRemoveWait.Location = new Point(459, 88);
+            btnRemoveWait.Location = new Point(454, 84);
             btnRemoveWait.Name = "btnRemoveWait";
-            btnRemoveWait.Size = new Size(90, 27);
+            btnRemoveWait.Size = new Size(86, 27);
             btnRemoveWait.TabIndex = 2;
             btnRemoveWait.Text = "Remove";
             btnRemoveWait.UseVisualStyleBackColor = true;
@@ -81,9 +81,9 @@ namespace AppRestarter
             // 
             // btnAddWait
             // 
-            btnAddWait.Location = new Point(459, 22);
+            btnAddWait.Location = new Point(454, 24);
             btnAddWait.Name = "btnAddWait";
-            btnAddWait.Size = new Size(90, 27);
+            btnAddWait.Size = new Size(86, 27);
             btnAddWait.TabIndex = 1;
             btnAddWait.Text = "Add";
             btnAddWait.UseVisualStyleBackColor = true;
@@ -91,9 +91,9 @@ namespace AppRestarter
             // 
             // btnEditWait
             // 
-            btnEditWait.Location = new Point(459, 55);
+            btnEditWait.Location = new Point(454, 54);
             btnEditWait.Name = "btnEditWait";
-            btnEditWait.Size = new Size(90, 27);
+            btnEditWait.Size = new Size(86, 27);
             btnEditWait.TabIndex = 3;
             btnEditWait.Text = "Edit";
             btnEditWait.UseVisualStyleBackColor = true;
@@ -101,9 +101,9 @@ namespace AppRestarter
             // 
             // btnMoveUpWait
             // 
-            btnMoveUpWait.Location = new Point(511, 121);
+            btnMoveUpWait.Location = new Point(454, 114);
             btnMoveUpWait.Name = "btnMoveUpWait";
-            btnMoveUpWait.Size = new Size(38, 23);
+            btnMoveUpWait.Size = new Size(40, 25);
             btnMoveUpWait.TabIndex = 4;
             btnMoveUpWait.Text = "↑";
             btnMoveUpWait.UseVisualStyleBackColor = true;
@@ -111,9 +111,9 @@ namespace AppRestarter
             // 
             // btnMoveDownWait
             // 
-            btnMoveDownWait.Location = new Point(459, 121);
+            btnMoveDownWait.Location = new Point(500, 114);
             btnMoveDownWait.Name = "btnMoveDownWait";
-            btnMoveDownWait.Size = new Size(37, 23);
+            btnMoveDownWait.Size = new Size(40, 25);
             btnMoveDownWait.TabIndex = 5;
             btnMoveDownWait.Text = "↓";
             btnMoveDownWait.UseVisualStyleBackColor = true;
@@ -123,9 +123,9 @@ namespace AppRestarter
             // 
             lstWaitConditions.FormattingEnabled = true;
             lstWaitConditions.ItemHeight = 15;
-            lstWaitConditions.Location = new Point(6, 22);
+            lstWaitConditions.Location = new Point(12, 24);
             lstWaitConditions.Name = "lstWaitConditions";
-            lstWaitConditions.Size = new Size(440, 109);
+            lstWaitConditions.Size = new Size(430, 109);
             lstWaitConditions.TabIndex = 0;
             lstWaitConditions.SelectedIndexChanged += lstWaitConditions_SelectedIndexChanged;
             // 
@@ -151,9 +151,9 @@ namespace AppRestarter
             groupAction.Controls.Add(cboTargetType);
             groupAction.Controls.Add(lblActionType);
             groupAction.Controls.Add(cboActionType);
-            groupAction.Location = new Point(12, 168);
+            groupAction.Location = new Point(16, 172);
             groupAction.Name = "groupAction";
-            groupAction.Size = new Size(560, 252);
+            groupAction.Size = new Size(552, 200);
             groupAction.TabIndex = 1;
             groupAction.TabStop = false;
             groupAction.Text = "Action";
@@ -161,7 +161,7 @@ namespace AppRestarter
             // lblDescription
             // 
             lblDescription.AutoSize = true;
-            lblDescription.Location = new Point(15, 116);
+            lblDescription.Location = new Point(12, 95);
             lblDescription.Name = "lblDescription";
             lblDescription.Size = new Size(71, 15);
             lblDescription.TabIndex = 14;
@@ -170,17 +170,17 @@ namespace AppRestarter
             // 
             // txtDescription
             // 
-            txtDescription.Location = new Point(148, 113);
+            txtDescription.Location = new Point(130, 92);
             txtDescription.Name = "txtDescription";
             txtDescription.PlaceholderText = "e.g., \"Click Start button\"";
-            txtDescription.Size = new Size(376, 23);
+            txtDescription.Size = new Size(410, 23);
             txtDescription.TabIndex = 15;
             txtDescription.Visible = false;
             // 
             // chkDoubleClick
             // 
             chkDoubleClick.AutoSize = true;
-            chkDoubleClick.Location = new Point(250, 155);
+            chkDoubleClick.Location = new Point(238, 128);
             chkDoubleClick.Name = "chkDoubleClick";
             chkDoubleClick.Size = new Size(95, 19);
             chkDoubleClick.TabIndex = 16;
@@ -191,7 +191,7 @@ namespace AppRestarter
             // lblClickY
             // 
             lblClickY.AutoSize = true;
-            lblClickY.Location = new Point(15, 201);
+            lblClickY.Location = new Point(12, 163);
             lblClickY.Name = "lblClickY";
             lblClickY.Size = new Size(46, 15);
             lblClickY.TabIndex = 11;
@@ -199,7 +199,7 @@ namespace AppRestarter
             // 
             // numClickY
             // 
-            numClickY.Location = new Point(148, 199);
+            numClickY.Location = new Point(130, 160);
             numClickY.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
             numClickY.Name = "numClickY";
             numClickY.Size = new Size(92, 23);
@@ -207,9 +207,9 @@ namespace AppRestarter
             // 
             // btnRecordMouse
             // 
-            btnRecordMouse.Location = new Point(250, 191);
+            btnRecordMouse.Location = new Point(238, 156);
             btnRecordMouse.Name = "btnRecordMouse";
-            btnRecordMouse.Size = new Size(246, 35);
+            btnRecordMouse.Size = new Size(302, 30);
             btnRecordMouse.TabIndex = 13;
             btnRecordMouse.Text = "🔴 Record Position (Press R)";
             btnRecordMouse.UseVisualStyleBackColor = true;
@@ -218,7 +218,7 @@ namespace AppRestarter
             // lblClickX
             // 
             lblClickX.AutoSize = true;
-            lblClickX.Location = new Point(15, 155);
+            lblClickX.Location = new Point(12, 129);
             lblClickX.Name = "lblClickX";
             lblClickX.Size = new Size(46, 15);
             lblClickX.TabIndex = 9;
@@ -226,7 +226,7 @@ namespace AppRestarter
             // 
             // numClickX
             // 
-            numClickX.Location = new Point(148, 153);
+            numClickX.Location = new Point(130, 126);
             numClickX.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
             numClickX.Name = "numClickX";
             numClickX.Size = new Size(92, 23);
@@ -235,7 +235,7 @@ namespace AppRestarter
             // lblKeys
             // 
             lblKeys.AutoSize = true;
-            lblKeys.Location = new Point(15, 116);
+            lblKeys.Location = new Point(12, 95);
             lblKeys.Name = "lblKeys";
             lblKeys.Size = new Size(98, 15);
             lblKeys.TabIndex = 7;
@@ -243,16 +243,16 @@ namespace AppRestarter
             // 
             // txtKeys
             // 
-            txtKeys.Location = new Point(148, 113);
+            txtKeys.Location = new Point(130, 92);
             txtKeys.Name = "txtKeys";
             txtKeys.Size = new Size(200, 23);
             txtKeys.TabIndex = 6;
             // 
             // btnPickShortcut
             // 
-            btnPickShortcut.Location = new Point(358, 112);
+            btnPickShortcut.Location = new Point(338, 91);
             btnPickShortcut.Name = "btnPickShortcut";
-            btnPickShortcut.Size = new Size(30, 25);
+            btnPickShortcut.Size = new Size(36, 25);
             btnPickShortcut.TabIndex = 12;
             btnPickShortcut.Text = "...";
             btnPickShortcut.UseVisualStyleBackColor = true;
@@ -261,7 +261,7 @@ namespace AppRestarter
             // lblScript
             //
             lblScript.AutoSize = true;
-            lblScript.Location = new Point(15, 116);
+            lblScript.Location = new Point(12, 95);
             lblScript.Name = "lblScript";
             lblScript.Size = new Size(66, 15);
             lblScript.TabIndex = 13;
@@ -270,17 +270,17 @@ namespace AppRestarter
             //
             // txtScriptPath
             //
-            txtScriptPath.Location = new Point(148, 113);
+            txtScriptPath.Location = new Point(130, 92);
             txtScriptPath.Name = "txtScriptPath";
-            txtScriptPath.Size = new Size(360, 23);
+            txtScriptPath.Size = new Size(366, 23);
             txtScriptPath.TabIndex = 14;
             txtScriptPath.Visible = false;
             //
             // btnBrowseScript
             //
-            btnBrowseScript.Location = new Point(514, 112);
+            btnBrowseScript.Location = new Point(504, 91);
             btnBrowseScript.Name = "btnBrowseScript";
-            btnBrowseScript.Size = new Size(30, 25);
+            btnBrowseScript.Size = new Size(36, 25);
             btnBrowseScript.TabIndex = 15;
             btnBrowseScript.Text = "...";
             btnBrowseScript.UseVisualStyleBackColor = true;
@@ -291,7 +291,7 @@ namespace AppRestarter
             // lblTarget
             // 
             lblTarget.AutoSize = true;
-            lblTarget.Location = new Point(303, 63);
+            lblTarget.Location = new Point(286, 61);
             lblTarget.Name = "lblTarget";
             lblTarget.Size = new Size(42, 15);
             lblTarget.TabIndex = 5;
@@ -301,15 +301,15 @@ namespace AppRestarter
             // 
             cboTarget.DropDownStyle = ComboBoxStyle.DropDownList;
             cboTarget.FormattingEnabled = true;
-            cboTarget.Location = new Point(369, 60);
+            cboTarget.Location = new Point(340, 58);
             cboTarget.Name = "cboTarget";
-            cboTarget.Size = new Size(180, 23);
+            cboTarget.Size = new Size(200, 23);
             cboTarget.TabIndex = 4;
             // 
             // lblTargetType
             // 
             lblTargetType.AutoSize = true;
-            lblTargetType.Location = new Point(14, 63);
+            lblTargetType.Location = new Point(12, 61);
             lblTargetType.Name = "lblTargetType";
             lblTargetType.Size = new Size(69, 15);
             lblTargetType.TabIndex = 3;
@@ -319,16 +319,16 @@ namespace AppRestarter
             // 
             cboTargetType.DropDownStyle = ComboBoxStyle.DropDownList;
             cboTargetType.FormattingEnabled = true;
-            cboTargetType.Location = new Point(138, 60);
+            cboTargetType.Location = new Point(130, 58);
             cboTargetType.Name = "cboTargetType";
-            cboTargetType.Size = new Size(139, 23);
+            cboTargetType.Size = new Size(140, 23);
             cboTargetType.TabIndex = 2;
             cboTargetType.SelectedIndexChanged += cboTargetType_SelectedIndexChanged;
             // 
             // lblActionType
             // 
             lblActionType.AutoSize = true;
-            lblActionType.Location = new Point(15, 25);
+            lblActionType.Location = new Point(12, 27);
             lblActionType.Name = "lblActionType";
             lblActionType.Size = new Size(72, 15);
             lblActionType.TabIndex = 1;
@@ -338,17 +338,17 @@ namespace AppRestarter
             // 
             cboActionType.DropDownStyle = ComboBoxStyle.DropDownList;
             cboActionType.FormattingEnabled = true;
-            cboActionType.Location = new Point(139, 22);
+            cboActionType.Location = new Point(130, 24);
             cboActionType.Name = "cboActionType";
-            cboActionType.Size = new Size(191, 23);
+            cboActionType.Size = new Size(200, 23);
             cboActionType.TabIndex = 0;
             cboActionType.SelectedIndexChanged += cboActionType_SelectedIndexChanged;
             // 
             // btnTest
             // 
-            btnTest.Location = new Point(6, 426);
+            btnTest.Location = new Point(16, 384);
             btnTest.Name = "btnTest";
-            btnTest.Size = new Size(100, 30);
+            btnTest.Size = new Size(110, 30);
             btnTest.TabIndex = 6;
             btnTest.Text = "\U0001f9ea Test Step";
             btnTest.UseVisualStyleBackColor = true;
@@ -356,7 +356,7 @@ namespace AppRestarter
             // 
             // btnSave
             // 
-            btnSave.Location = new Point(386, 426);
+            btnSave.Location = new Point(380, 384);
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(90, 30);
             btnSave.TabIndex = 2;
@@ -367,7 +367,7 @@ namespace AppRestarter
             // btnCancel
             // 
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(482, 426);
+            btnCancel.Location = new Point(478, 384);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(90, 30);
             btnCancel.TabIndex = 3;
@@ -378,7 +378,7 @@ namespace AppRestarter
             // 
             AcceptButton = btnSave;
             CancelButton = btnCancel;
-            ClientSize = new Size(584, 468);
+            ClientSize = new Size(584, 430);
             Controls.Add(btnTest);
             Controls.Add(btnCancel);
             Controls.Add(btnSave);

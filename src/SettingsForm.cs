@@ -49,9 +49,7 @@ namespace AppRestarter
                 Schema = current.Schema
             };
 
-            // Apply current font size to this form
-            FontManager.BaseFontSize = current.BaseFontSize;
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
         }
 
         private void btnOK_Click(object sender, EventArgs e)

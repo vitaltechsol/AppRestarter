@@ -49,9 +49,6 @@ namespace AppRestarter
         {
             InitializeComponent();
 
-            // Apply current font settings
-            FontManager.ConfigureFormForScaling(this);
-
             _getGroups = getGroups ?? (() => new List<string>());
             _manageGroups = manageGroups ?? (() => { });
             _pcs = pcs ?? new List<PcInfo>();
@@ -63,19 +60,20 @@ namespace AppRestarter
             {
                 Text = "Select App:",
                 Location = lblName.Location,
-                Size = lblName.Size,
-                TextAlign = System.Drawing.ContentAlignment.MiddleRight,
+                AutoSize = true,
                 Visible = false
             };
-            _cboRemoteApp = new ComboBox
+            _cboRemoteApp = new ThemedComboBox
             {
-                DropDownStyle = ComboBoxStyle.DropDownList,
                 Location = txtName.Location,
                 Size = new System.Drawing.Size(btnBrowse.Right - txtName.Left, txtName.Height),
                 Visible = false
             };
             Controls.Add(_lblSelectApp);
             Controls.Add(_cboRemoteApp);
+
+            Theme.Apply(this);
+            Theme.StyleDangerButton(btnDelete);
 
             // Populate groups checklist
             LoadGroupsIntoList();
@@ -101,6 +99,7 @@ namespace AppRestarter
                 UpdateFormForPcSelection();
 
                 btnDelete.Visible = true;
+                Text = "Edit Application";
             }
             else
             {

@@ -235,7 +235,7 @@ namespace AppRestarter
             btnNavApps.Name = "btnNavApps";
             btnNavApps.Size = new Size(52, 52);
             btnNavApps.TabIndex = 1;
-            btnNavApps.Text = "🗃️";
+            btnNavApps.Text = "🗃";
             btnNavApps.UseVisualStyleBackColor = true;
             btnNavApps.Click += btnNavApps_Click;
             // 

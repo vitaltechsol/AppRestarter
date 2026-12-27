@@ -26,7 +26,7 @@ public class WebServerTests : IDisposable
     private readonly List<GroupDetails> _groups = new();
     private readonly List<Routine> _routines = new();
     private readonly List<RemoteRoutineReference> _remoteRoutines = new();
-    private readonly AppSettings _settings = new();
+    private readonly AppSettings _settings = new(); 
     private readonly string _html;
 
     public WebServerTests()

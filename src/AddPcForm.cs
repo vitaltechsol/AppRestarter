@@ -24,6 +24,8 @@ namespace AppRestarter
             InitializeComponent();
             _isEdit = false;
             PcData = new PcInfo();
+            Text = "Add PC";
+            ApplyTheme();
             _ = StartDiscoveryAsync();
         }
 
@@ -48,14 +50,22 @@ namespace AppRestarter
             pnlDiscoverySeparator.Visible = false;
             lblManualHint.Visible         = false;
 
-            // Restore compact positions matching original form layout
-            lblName.Location   = new System.Drawing.Point(18, 46);
-            txtName.Location   = new System.Drawing.Point(18, 68);
-            lblIp.Location     = new System.Drawing.Point(18, 108);
-            txtIp.Location     = new System.Drawing.Point(18, 130);
-            btnSave.Location   = new System.Drawing.Point(198, 170);
-            btnCancel.Location = new System.Drawing.Point(286, 170);
-            ClientSize = new System.Drawing.Size(384, 221);
+            // Close the gap left by the discovery section
+            int gap = lblName.Top - lblDiscoveryStatus.Top;
+            foreach (var control in new Control[] { lblName, txtName, lblIp, txtIp, btnSave, btnCancel })
+                control.Top -= gap;
+            ClientSize = new System.Drawing.Size(ClientSize.Width, ClientSize.Height - gap);
+
+            Text = "Edit PC";
+            ApplyTheme();
+        }
+
+        private void ApplyTheme()
+        {
+            Theme.Apply(this);
+            lblTitle.Font = FontManager.GetFont(1.2f, System.Drawing.FontStyle.Bold);
+            lblManualHint.ForeColor = Theme.TextMuted;
+            pnlDiscoverySeparator.BackColor = Theme.Border;
         }
 
         private async Task StartDiscoveryAsync()

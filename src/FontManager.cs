@@ -1,20 +1,12 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
-using System.Collections.Generic;
 
 namespace AppRestarter
 {
     public static class FontManager
     {
         private static float _baseFontSize = 10.0f;
-        private static readonly HashSet<string> _excludedControlNames = new HashSet<string>
-        {
-            "btnNavApps",
-            "btnNavPcs", 
-            "btnNavSettings"
-        };
-
         public static float BaseFontSize
         {
             get => _baseFontSize;
@@ -34,88 +26,34 @@ namespace AppRestarter
             return new Font("Segoe UI", size, style);
         }
 
-        public static void ApplyFontToControl(Control control, float relativeSize = 1.0f, FontStyle style = FontStyle.Regular)
-        {
-            if (control == null) return;
-            control.Font = GetFont(relativeSize, style);
-        }
+        // Every dialog is laid out in the designer at 9pt Segoe UI, whose average character is 7x15.
+        private static readonly SizeF DesignerFontDimensions = new SizeF(7F, 15F);
 
         /// <summary>
-        /// Configures a form for proper font scaling with auto-sizing.
-        /// Call this after InitializeComponent() in form constructors.
+        /// Sets the current font on a dialog and scales its whole layout to match.
+        /// Called by <see cref="Theme.Apply"/>.
         /// </summary>
         public static void ConfigureFormForScaling(Form form)
         {
             if (form == null) return;
 
-            // Enable auto-scaling based on font
+            // Order matters. While auto-scaling is on, a font change resets the scaling baseline without
+            // resizing anything, and changing the mode clears AutoScaleDimensions.
+            form.AutoScaleMode = AutoScaleMode.None;
+            form.Font = GetFont();
             form.AutoScaleMode = AutoScaleMode.Font;
-            form.Font = GetFont();
+            form.AutoScaleDimensions = DesignerFontDimensions;
+            form.PerformAutoScale();
 
-            // Allow form to grow with content
-            if (form.FormBorderStyle == FormBorderStyle.FixedDialog)
+            // On small screens, scroll instead of letting the buttons fall off the bottom.
+            var available = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
+            if (form.Height > available.Height || form.Width > available.Width)
             {
-                form.AutoSize = true;
-                form.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                form.AutoScroll = true;
+                form.Size = new Size(
+                    Math.Min(form.Width + SystemInformation.VerticalScrollBarWidth, available.Width),
+                    Math.Min(form.Height, available.Height));
             }
-
-            // Apply fonts to all controls
-            ApplyFontToControlHierarchy(form);
-
-            // Force layout update
-            form.PerformLayout();
-        }
-
-        public static void ApplyFontToForm(Form form, bool applyToChildren = true)
-        {
-            if (form == null) return;
-
-            form.Font = GetFont();
-
-            if (applyToChildren)
-            {
-                ApplyFontToControlHierarchy(form);
-            }
-
-            // Force layout recalculation
-            form.PerformLayout();
-        }
-
-        private static void ApplyFontToControlHierarchy(Control parent)
-        {
-            foreach (Control control in parent.Controls)
-            {
-                // Skip excluded controls (navigation buttons)
-                if (_excludedControlNames.Contains(control.Name))
-                {
-                    if (control.HasChildren)
-                    {
-                        ApplyFontToControlHierarchy(control);
-                    }
-                    continue;
-                }
-
-                // Apply font to interactive controls
-                if (control is Button || control is Label || control is CheckBox || 
-                    control is TextBox || control is ComboBox || control is ListBox ||
-                    control is DataGridView || control is NumericUpDown || control is GroupBox ||
-                    control is CheckedListBox)
-                {
-                    control.Font = GetFont();
-                }
-
-                // Recurse into child controls
-                if (control.HasChildren)
-                {
-                    ApplyFontToControlHierarchy(control);
-                }
-            }
-        }
-
-        public static void ApplyScaledFontToForm(Form form)
-        {
-            if (form == null) return;
-            ApplyFontToForm(form, true);
         }
     }
 }

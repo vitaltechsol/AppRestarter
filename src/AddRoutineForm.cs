@@ -39,7 +39,8 @@ namespace AppRestarter
             List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
+            Theme.StyleDangerButton(btnDelete);
 
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();
@@ -68,7 +69,8 @@ namespace AppRestarter
             List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
+            Theme.StyleDangerButton(btnDelete);
 
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();
@@ -101,7 +103,8 @@ namespace AppRestarter
             List<RemoteAppReference> remoteApps = null)
         {
             InitializeComponent();
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
+            Theme.StyleDangerButton(btnDelete);
 
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();

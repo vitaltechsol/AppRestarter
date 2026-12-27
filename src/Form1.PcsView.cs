@@ -26,8 +26,8 @@ namespace AppRestarter
             int scaledHeight = (int)(48 * Math.Max(1.0f, fontScale));
 
             // Use the same base card colors as app cards so UI matches
-            panel.BackColor = CardNormalBack;
-            panel.ForeColor = Color.FromArgb(229, 231, 235);
+            panel.BackColor = Theme.SurfaceRaised;
+            panel.ForeColor = Theme.Text;
             panel.Padding = new Padding(6, 3, 6, 3);
             panel.Margin = new Padding(6);
             panel.Width = scaledWidth;
@@ -49,7 +49,7 @@ namespace AppRestarter
                 var empty = new Label
                 {
                     AutoSize = true,
-                    ForeColor = Color.FromArgb(148, 163, 184),
+                    ForeColor = Theme.TextMuted,
                     Margin = new Padding(8),
                     Text = "No PCs configured yet. Click 'Add New PC' to get started."
                 };
@@ -82,7 +82,7 @@ namespace AppRestarter
                     AutoSize = true,
                     Text = "Shut down every configured PC.",
                     Font = ipFont,
-                    ForeColor = Color.FromArgb(191, 219, 254),
+                    ForeColor = Theme.TextMuted,
                     MaximumSize = new Size(allPanel.Width - 16, 0),
                     AutoEllipsis = true
                 };
@@ -97,7 +97,7 @@ namespace AppRestarter
                 AttachCardHover(allPanel, lblTitle, lblMeta);
 
                 // Context menu for All PCs
-                var ctxMenu = new ContextMenuStrip();
+                var ctxMenu = Theme.CreateContextMenu();
                 ctxMenu.Items.Add("Restart All").Click += async (ms, me) =>
                 {
                     var confirm = MessageBox.Show(
@@ -162,7 +162,7 @@ namespace AppRestarter
                     AutoSize = false,
                     Text = pc.Name,
                     Font = nameFont,
-                    ForeColor = pc.Enabled ? Color.FromArgb(243, 244, 246) : Color.FromArgb(100, 116, 139),
+                    ForeColor = pc.Enabled ? Theme.Text : Theme.TextDisabled,
                     Location = new Point(6, 4),
                     Size = new Size(pcPanel.Width - 30, nameFont.Height + 2),
                     AutoEllipsis = true
@@ -174,7 +174,7 @@ namespace AppRestarter
                     AutoSize = true,
                     Text = pc.IP,
                     Font = ipFont,
-                    ForeColor = pc.Enabled ? Color.FromArgb(148, 163, 184) : Color.FromArgb(71, 85, 105),
+                    ForeColor = pc.Enabled ? Theme.TextMuted : Theme.TextFaint,
                     MaximumSize = new Size(pcPanel.Width - 30, 0),
                     AutoEllipsis = true
                 };
@@ -192,12 +192,12 @@ namespace AppRestarter
                 }
                 else
                 {
-                    pcPanel.BackColor = Color.FromArgb(15, 23, 42); // Dimmed background
+                    pcPanel.BackColor = Theme.Surface; // Dimmed background
                     pcPanel.Cursor = Cursors.Default;
                 }
 
                 // Right-click context menu
-                var ctxMenuPc = new ContextMenuStrip();
+                var ctxMenuPc = Theme.CreateContextMenu();
                 ctxMenuPc.Items.Add("Restart").Click += async (ms, me) =>
                 {
                     if (!pc.Enabled) return;

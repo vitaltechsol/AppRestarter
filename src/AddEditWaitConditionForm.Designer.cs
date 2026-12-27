@@ -17,12 +17,12 @@ namespace AppRestarter
 
         private void InitializeComponent()
         {
-            cboConditionType = new ComboBox();
+            cboConditionType = new ThemedComboBox();
             lblConditionType = new Label();
             btnSave = new Button();
             btnCancel = new Button();
             lblTarget = new Label();
-            cboTarget = new ComboBox();
+            cboTarget = new ThemedComboBox();
             lblDuration = new Label();
             numDuration = new NumericUpDown();
             lblProcessName = new Label();
@@ -34,16 +34,16 @@ namespace AppRestarter
             // 
             cboConditionType.DropDownStyle = ComboBoxStyle.DropDownList;
             cboConditionType.FormattingEnabled = true;
-            cboConditionType.Location = new Point(12, 29);
+            cboConditionType.Location = new Point(16, 34);
             cboConditionType.Name = "cboConditionType";
-            cboConditionType.Size = new Size(260, 23);
+            cboConditionType.Size = new Size(268, 23);
             cboConditionType.TabIndex = 0;
             cboConditionType.SelectedIndexChanged += cboConditionType_SelectedIndexChanged;
             // 
             // lblConditionType
             // 
             lblConditionType.AutoSize = true;
-            lblConditionType.Location = new Point(12, 9);
+            lblConditionType.Location = new Point(16, 14);
             lblConditionType.Name = "lblConditionType";
             lblConditionType.Size = new Size(87, 15);
             lblConditionType.TabIndex = 1;
@@ -51,9 +51,9 @@ namespace AppRestarter
             // 
             // btnSave
             // 
-            btnSave.Location = new Point(116, 226);
+            btnSave.Location = new Point(96, 134);
             btnSave.Name = "btnSave";
-            btnSave.Size = new Size(75, 23);
+            btnSave.Size = new Size(90, 30);
             btnSave.TabIndex = 2;
             btnSave.Text = "Save";
             btnSave.UseVisualStyleBackColor = true;
@@ -62,9 +62,9 @@ namespace AppRestarter
             // btnCancel
             // 
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(197, 226);
+            btnCancel.Location = new Point(194, 134);
             btnCancel.Name = "btnCancel";
-            btnCancel.Size = new Size(75, 23);
+            btnCancel.Size = new Size(90, 30);
             btnCancel.TabIndex = 3;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
@@ -72,7 +72,7 @@ namespace AppRestarter
             // lblTarget
             // 
             lblTarget.AutoSize = true;
-            lblTarget.Location = new Point(12, 60);
+            lblTarget.Location = new Point(16, 70);
             lblTarget.Name = "lblTarget";
             lblTarget.Size = new Size(42, 15);
             lblTarget.TabIndex = 4;
@@ -82,15 +82,15 @@ namespace AppRestarter
             // 
             cboTarget.DropDownStyle = ComboBoxStyle.DropDownList;
             cboTarget.FormattingEnabled = true;
-            cboTarget.Location = new Point(12, 80);
+            cboTarget.Location = new Point(16, 90);
             cboTarget.Name = "cboTarget";
-            cboTarget.Size = new Size(260, 23);
+            cboTarget.Size = new Size(268, 23);
             cboTarget.TabIndex = 5;
             // 
             // lblDuration
             // 
             lblDuration.AutoSize = true;
-            lblDuration.Location = new Point(12, 60);
+            lblDuration.Location = new Point(16, 70);
             lblDuration.Name = "lblDuration";
             lblDuration.Size = new Size(110, 15);
             lblDuration.TabIndex = 6;
@@ -98,7 +98,7 @@ namespace AppRestarter
             // 
             // numDuration
             // 
-            numDuration.Location = new Point(12, 80);
+            numDuration.Location = new Point(16, 90);
             numDuration.Maximum = new decimal(new int[] { 86400, 0, 0, 0 });
             numDuration.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             numDuration.Name = "numDuration";
@@ -109,7 +109,7 @@ namespace AppRestarter
             // lblProcessName
             // 
             lblProcessName.AutoSize = true;
-            lblProcessName.Location = new Point(12, 60);
+            lblProcessName.Location = new Point(16, 70);
             lblProcessName.Name = "lblProcessName";
             lblProcessName.Size = new Size(85, 15);
             lblProcessName.TabIndex = 8;
@@ -117,9 +117,9 @@ namespace AppRestarter
             // 
             // txtProcessName
             // 
-            txtProcessName.Location = new Point(12, 80);
+            txtProcessName.Location = new Point(16, 90);
             txtProcessName.Name = "txtProcessName";
-            txtProcessName.Size = new Size(260, 23);
+            txtProcessName.Size = new Size(268, 23);
             txtProcessName.TabIndex = 9;
             // 
             // AddEditWaitConditionForm
@@ -128,7 +128,7 @@ namespace AppRestarter
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = btnCancel;
-            ClientSize = new Size(284, 261);
+            ClientSize = new Size(300, 180);
             Controls.Add(txtProcessName);
             Controls.Add(lblProcessName);
             Controls.Add(numDuration);

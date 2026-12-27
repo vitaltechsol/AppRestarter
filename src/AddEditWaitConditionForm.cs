@@ -23,8 +23,7 @@ namespace AppRestarter
         {
             InitializeComponent();
 
-            // Apply current font settings
-            FontManager.ConfigureFormForScaling(this);
+            Theme.Apply(this);
 
             _apps = apps ?? new List<ApplicationDetails>();
             _pcs = pcs ?? new List<PcInfo>();

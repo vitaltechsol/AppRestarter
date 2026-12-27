@@ -59,6 +59,7 @@ namespace AppRestarter
 
             // Initialize font system with loaded settings
             FontManager.BaseFontSize = _settings.BaseFontSize;
+            ApplyFontSize();
 
             LoadApplicationsFromXml();
             LoadPcsFromXml();
@@ -123,25 +124,27 @@ namespace AppRestarter
 
         private void MakeNavButtonsCircular()
         {
-            void ApplyRegion(Button btn)
+            // A circular Region clips on whole pixels, which leaves jagged edges. Instead, let the
+            // button paint itself normally, then cover its corners with an anti-aliased mask in the
+            // parent's background color.
+            void PaintCornerMask(object sender, PaintEventArgs e)
             {
-                try
-                {
-                    var path = new System.Drawing.Drawing2D.GraphicsPath();
-                    path.AddEllipse(0, 0, btn.Width, btn.Height);
-                    btn.Region = new Region(path);
-                }
-                catch
-                {
-                }
+                var btn = (Button)sender;
+
+                using var path = new System.Drawing.Drawing2D.GraphicsPath();
+                path.AddRectangle(new Rectangle(-1, -1, btn.Width + 2, btn.Height + 2));
+                path.AddEllipse(0, 0, btn.Width, btn.Height);
+
+                using var brush = new SolidBrush(btn.Parent?.BackColor ?? BackColor);
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                e.Graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                e.Graphics.FillPath(brush, path);
             }
 
             void MakeCircular(Button btn)
             {
                 if (btn == null) return;
-                ApplyRegion(btn);
-                // Re-apply if the button is resized (e.g. DPI scaling)
-                btn.SizeChanged += (s, e) => ApplyRegion(btn);
+                btn.Paint += PaintCornerMask;
             }
 
             MakeCircular(btnNavApps);
@@ -165,60 +168,92 @@ namespace AppRestarter
 
         private void ApplyDarkTheme()
         {
-            BackColor = Color.FromArgb(2, 6, 23);
+            BackColor = Theme.Window;
+            Theme.UseDarkTitleBar(this);
 
-            AppFlowLayoutPanel.BackColor = Color.FromArgb(15, 23, 42);
-            AppFlowLayoutPanel.ForeColor = Color.FromArgb(229, 231, 235);
+            AppFlowLayoutPanel.BackColor = Theme.Surface;
+            AppFlowLayoutPanel.ForeColor = Theme.Text;
+            Theme.UseDarkScrollBars(AppFlowLayoutPanel);
 
-            txtLog.BackColor = Color.FromArgb(15, 23, 42);
-            txtLog.ForeColor = Color.FromArgb(229, 231, 235);
-            txtLog.BorderStyle = BorderStyle.FixedSingle;
+            txtLog.BackColor = Theme.Surface;
+            txtLog.ForeColor = Theme.Text;
+            Theme.UseDarkScrollBars(txtLog);
 
-            panelLeftNav.BackColor = Color.FromArgb(3, 7, 18);
+            panelLeftNav.BackColor = Theme.NavBar;
+            panelLeftNav.ForeColor = Theme.Text;
 
-            lblNavApps.ForeColor = Color.FromArgb(226, 232, 240);
-            lblNavPcs.ForeColor = Color.FromArgb(226, 232, 240);
-            lblNavRoutines.ForeColor = Color.FromArgb(226, 232, 240);
-            lblNavSettings.ForeColor = Color.FromArgb(226, 232, 240);
-
-            // Add btnNavRoutines if needed
             foreach (var btn in new[] { btnNavApps, btnNavPcs, btnNavRoutines, btnNavSettings })
             {
-                btn.BackColor = Color.FromArgb(15, 23, 42);
-                btn.FlatStyle = FlatStyle.Flat;
+                Theme.StyleButton(btn);
                 btn.FlatAppearance.BorderSize = 0;
-                btn.ForeColor = Color.FromArgb(226, 232, 240);
             }
 
-            btnAddApp.BackColor = Color.FromArgb(2, 205, 215);
-            btnAddApp.ForeColor = Color.FromArgb(15, 23, 42);
-            btnAddApp.FlatStyle = FlatStyle.Flat;
-            btnAddApp.FlatAppearance.BorderSize = 0;
+            Theme.StylePrimaryButton(btnAddApp);
+            Theme.StyleButton(btnOpenWeb);
 
-            btnOpenWeb.BackColor = Color.FromArgb(31, 41, 55);
-            btnOpenWeb.ForeColor = Color.FromArgb(226, 232, 240);
-            btnOpenWeb.FlatStyle = FlatStyle.Flat;
-            btnOpenWeb.FlatAppearance.BorderSize = 0;
+            label1.ForeColor = Theme.TextMuted;
+        }
 
-            label1.ForeColor = Color.FromArgb(148, 163, 184);
+        /// <summary>
+        /// Applies the font size setting to the fixed parts of the window and makes room for them.
+        /// The cards read the font size themselves when a view is rendered.
+        /// </summary>
+        private void ApplyFontSize()
+        {
+            const int margin = 12;
+            var font = FontManager.GetFont();
+            var navFont = FontManager.GetFont(0.78f);
+
+            SuspendLayout();
+
+            foreach (var control in new Control[] { btnAddApp, btnOpenWeb, label1, txtLog, AppFlowLayoutPanel })
+                control.Font = font;
+
+            // Top row. The add button is wide enough for every view, so it doesn't jump between them.
+            int rowHeight = font.Height + 10;
+            int addWidth = new[] { "Add New App", "Add New PC", "Add New Routine" }
+                .Max(text => TextRenderer.MeasureText(text, font).Width) + 16;
+            btnAddApp.SetBounds(margin, 8, addWidth, rowHeight);
+            btnOpenWeb.SetBounds(btnAddApp.Right + margin, 8,
+                TextRenderer.MeasureText(btnOpenWeb.Text, font).Width + 16, rowHeight);
+            label1.Location = new Point(ClientSize.Width - margin - label1.PreferredWidth,
+                8 + (rowHeight - label1.PreferredHeight) / 2);
+
+            // Log at the bottom, content in between
+            int contentTop = btnAddApp.Bottom + 8;
+            int logHeight = Math.Max(61, font.Height * 3 + 4);
+            int logTop = ClientSize.Height - margin - logHeight;
+            txtLog.SetBounds(margin, logTop, ClientSize.Width - margin * 2, logHeight);
+            panelLeftNav.SetBounds(margin, contentTop, panelLeftNav.Width, logTop - 6 - contentTop);
+            AppFlowLayoutPanel.SetBounds(panelLeftNav.Right + 6, contentTop,
+                ClientSize.Width - margin - panelLeftNav.Right - 6, logTop - 6 - contentTop);
+
+            // Captions centered under the round buttons
+            foreach (var (button, caption) in new[]
+            {
+                (btnNavApps, lblNavApps), (btnNavPcs, lblNavPcs),
+                (btnNavRoutines, lblNavRoutines), (btnNavSettings, lblNavSettings)
+            })
+            {
+                button.Left = (panelLeftNav.Width - button.Width) / 2;
+                caption.AutoSize = false;
+                caption.Font = navFont;
+                caption.SetBounds(0, button.Bottom + 3, panelLeftNav.Width, navFont.Height);
+            }
+
+            ResumeLayout(true);
         }
 
         private void HighlightNavButton(Button active)
         {
-            var activeBg = Color.FromArgb(0, 172, 182);   // accent
-            var inactiveBg = Color.FromArgb(15, 23, 42);  // dark
-            var activeFg = Color.FromArgb(15, 23, 42);
-            var inactiveFg = Color.FromArgb(226, 232, 240);
-
             foreach (var btn in new[] { btnNavApps, btnNavPcs, btnNavRoutines })
             {
-                bool isActive = (btn == active);
-                btn.BackColor = isActive ? activeBg : inactiveBg;
-                btn.ForeColor = isActive ? activeFg : inactiveFg;
+                if (btn == active)
+                    Theme.StylePrimaryButton(btn);
+                else
+                    Theme.StyleButton(btn);
+                btn.FlatAppearance.BorderSize = 0;
             }
-
-            btnNavSettings.BackColor = inactiveBg;
-            btnNavSettings.ForeColor = inactiveFg;
         }
 
         // ------------------ NAV / VIEW SWITCH ------------------
@@ -465,10 +500,13 @@ namespace AppRestarter
             if (Math.Abs(oldFontSize - _settings.BaseFontSize) > 0.01f)
             {
                 FontManager.BaseFontSize = _settings.BaseFontSize;
+                ApplyFontSize();
 
                 // Refresh the current view to apply new fonts to dynamically created controls
                 if (_currentView == ViewMode.Apps)
                     UpdateAppList();
+                else if (_currentView == ViewMode.Routines)
+                    RenderRoutines();
                 else
                     RenderPcButtons();
 

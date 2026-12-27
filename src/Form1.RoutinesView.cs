@@ -37,7 +37,7 @@ namespace AppRestarter
                 var empty = new Label
                 {
                     AutoSize = true,
-                    ForeColor = Color.FromArgb(148, 163, 184),
+                    ForeColor = Theme.TextMuted,
                     Text = "No routines configured yet. Click 'Add New Routine' to create local routines or reference routines from other PCs.",
                     Margin = new Padding(8),
                     MaximumSize = new Size(AppFlowLayoutPanel.Width - 30, 0)
@@ -58,7 +58,7 @@ namespace AppRestarter
                     Text = "Local Routines",
                     AutoSize = false,
                     Width = AppFlowLayoutPanel.Width - 30,
-                    ForeColor = Color.FromArgb(148, 163, 184),
+                    ForeColor = Theme.TextMuted,
                     Font = FontManager.GetFont(0.85f, FontStyle.Bold),
                     Margin = new Padding(6, 12, 6, 6)
                 };
@@ -80,7 +80,7 @@ namespace AppRestarter
                     Text = "Remote Routines",
                     AutoSize = false,
                     Width = AppFlowLayoutPanel.Width - 30,
-                    ForeColor = Color.FromArgb(148, 163, 184),
+                    ForeColor = Theme.TextMuted,
                     Font = FontManager.GetFont(0.85f, FontStyle.Bold),
                     Margin = new Padding(6, 12, 6, 6)
                 };
@@ -108,7 +108,7 @@ namespace AppRestarter
                 AutoSize = false,
                 Text = string.IsNullOrWhiteSpace(routine.Name) ? "(no name)" : routine.Name,
                 Font = nameFont,
-                ForeColor = Color.FromArgb(243, 244, 246),
+                ForeColor = Theme.Text,
                 Location = new Point(6, 4),
                 Size = new Size(routineCard.Width - 30, nameFont.Height + 2),
                 AutoEllipsis = true
@@ -121,7 +121,7 @@ namespace AppRestarter
                 AutoSize = true,
                 Text = $"{stepCount} step(s)",
                 Font = metaFont,
-                ForeColor = Color.FromArgb(148, 163, 184),
+                ForeColor = Theme.TextMuted,
                 MaximumSize = new Size(routineCard.Width - 30, 0),
                 AutoEllipsis = true
             };
@@ -135,7 +135,7 @@ namespace AppRestarter
             AttachCardHover(routineCard, lblName, lblMeta);
 
             // Context menu
-            var ctxMenu = new ContextMenuStrip();
+            var ctxMenu = Theme.CreateContextMenu();
             ctxMenu.Items.Add("Execute").Click += async (s, e) => await ExecuteRoutineAsync(routine);
             ctxMenu.Items.Add(new ToolStripSeparator());
             ctxMenu.Items.Add("Edit").Click += (s, e) => EditRoutine(index);
@@ -162,7 +162,7 @@ namespace AppRestarter
         {
             var routineCard = new Panel();
             StyleRoutineCardPanel(routineCard);
-            routineCard.BackColor = Color.FromArgb(30, 41, 59); // Slightly different color for remote
+            routineCard.BackColor = Theme.SurfaceAlt; // Slightly different color for remote
 
             // Routine Name with remote indicator
             var lblName = new Label
@@ -182,7 +182,7 @@ namespace AppRestarter
                 AutoSize = true,
                 Text = $"from {pcName}",
                 Font = metaFont,
-                ForeColor = Color.FromArgb(148, 163, 184),
+                ForeColor = Theme.TextMuted,
                 MaximumSize = new Size(routineCard.Width - 30, 0),
                 AutoEllipsis = true
             };
@@ -196,7 +196,7 @@ namespace AppRestarter
             AttachCardHover(routineCard, lblName, lblMeta);
 
             // Context menu
-            var ctxMenu = new ContextMenuStrip();
+            var ctxMenu = Theme.CreateContextMenu();
             ctxMenu.Items.Add("Execute").Click += async (s, e) => await ExecuteRemoteRoutineAsync(remoteRef);
             ctxMenu.Items.Add(new ToolStripSeparator());
             ctxMenu.Items.Add("Edit").Click += (s, e) => EditRemoteRoutine(index);
@@ -227,8 +227,8 @@ namespace AppRestarter
             int scaledWidth = (int)(200 * Math.Max(1.0f, fontScale));
             int scaledHeight = (int)(48 * Math.Max(1.0f, fontScale));
 
-            panel.BackColor = CardNormalBack;
-            panel.ForeColor = Color.FromArgb(229, 231, 235);
+            panel.BackColor = Theme.SurfaceRaised;
+            panel.ForeColor = Theme.Text;
             panel.Padding = new Padding(6, 3, 6, 3);
             panel.Margin = new Padding(6);
             panel.Width = scaledWidth;

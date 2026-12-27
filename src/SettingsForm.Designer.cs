@@ -29,7 +29,7 @@
             lblFontSize = new Label();
             numAppPort = new NumericUpDown();
             numWebPort = new NumericUpDown();
-            cmbFontSize = new ComboBox();
+            cmbFontSize = new ThemedComboBox();
             chkAutoStart = new CheckBox();
             chkStartMin = new CheckBox();
             chkCheckUpdates = new CheckBox();
@@ -43,7 +43,7 @@
             // lblAppPort
             // 
             lblAppPort.AutoSize = true;
-            lblAppPort.Location = new Point(65, 20);
+            lblAppPort.Location = new Point(16, 19);
             lblAppPort.Name = "lblAppPort";
             lblAppPort.Size = new Size(57, 15);
             lblAppPort.TabIndex = 0;
@@ -53,7 +53,7 @@
             // lblWebPort
             // 
             lblWebPort.AutoSize = true;
-            lblWebPort.Location = new Point(65, 62);
+            lblWebPort.Location = new Point(16, 53);
             lblWebPort.Name = "lblWebPort";
             lblWebPort.Size = new Size(59, 15);
             lblWebPort.TabIndex = 1;
@@ -63,7 +63,7 @@
             // lblFontSize
             // 
             lblFontSize.AutoSize = true;
-            lblFontSize.Location = new Point(65, 102);
+            lblFontSize.Location = new Point(16, 87);
             lblFontSize.Name = "lblFontSize";
             lblFontSize.Size = new Size(57, 15);
             lblFontSize.TabIndex = 10;
@@ -72,21 +72,21 @@
             // 
             // numAppPort
             // 
-            numAppPort.Location = new Point(155, 20);
+            numAppPort.Location = new Point(140, 16);
             numAppPort.Maximum = new decimal(new int[] { 65535, 0, 0, 0 });
             numAppPort.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             numAppPort.Name = "numAppPort";
-            numAppPort.Size = new Size(120, 23);
+            numAppPort.Size = new Size(164, 23);
             numAppPort.TabIndex = 2;
             numAppPort.Value = new decimal(new int[] { 2024, 0, 0, 0 });
             // 
             // numWebPort
             // 
-            numWebPort.Location = new Point(155, 60);
+            numWebPort.Location = new Point(140, 50);
             numWebPort.Maximum = new decimal(new int[] { 65535, 0, 0, 0 });
             numWebPort.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             numWebPort.Name = "numWebPort";
-            numWebPort.Size = new Size(120, 23);
+            numWebPort.Size = new Size(164, 23);
             numWebPort.TabIndex = 3;
             numWebPort.Value = new decimal(new int[] { 8090, 0, 0, 0 });
             // 
@@ -95,15 +95,15 @@
             cmbFontSize.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbFontSize.FormattingEnabled = true;
             cmbFontSize.Items.AddRange(new object[] { "9", "10", "12", "14" });
-            cmbFontSize.Location = new Point(155, 100);
+            cmbFontSize.Location = new Point(140, 84);
             cmbFontSize.Name = "cmbFontSize";
-            cmbFontSize.Size = new Size(120, 23);
+            cmbFontSize.Size = new Size(164, 23);
             cmbFontSize.TabIndex = 11;
             // 
             // chkAutoStart
             // 
             chkAutoStart.AutoSize = true;
-            chkAutoStart.Location = new Point(23, 135);
+            chkAutoStart.Location = new Point(16, 121);
             chkAutoStart.Name = "chkAutoStart";
             chkAutoStart.Size = new Size(158, 19);
             chkAutoStart.TabIndex = 4;
@@ -113,7 +113,7 @@
             // chkStartMin
             // 
             chkStartMin.AutoSize = true;
-            chkStartMin.Location = new Point(23, 164);
+            chkStartMin.Location = new Point(16, 148);
             chkStartMin.Name = "chkStartMin";
             chkStartMin.Size = new Size(109, 19);
             chkStartMin.TabIndex = 5;
@@ -123,7 +123,7 @@
             // chkCheckUpdates
             // 
             chkCheckUpdates.AutoSize = true;
-            chkCheckUpdates.Location = new Point(23, 190);
+            chkCheckUpdates.Location = new Point(16, 175);
             chkCheckUpdates.Name = "chkCheckUpdates";
             chkCheckUpdates.Size = new Size(167, 19);
             chkCheckUpdates.TabIndex = 6;
@@ -132,10 +132,9 @@
             // 
             // btnCheckUpdate
             // 
-            btnCheckUpdate.AutoSize = true;
-            btnCheckUpdate.Location = new Point(38, 231);
+            btnCheckUpdate.Location = new Point(16, 210);
             btnCheckUpdate.Name = "btnCheckUpdate";
-            btnCheckUpdate.Size = new Size(222, 30);
+            btnCheckUpdate.Size = new Size(288, 30);
             btnCheckUpdate.TabIndex = 7;
             btnCheckUpdate.Text = "Check for Updates";
             btnCheckUpdate.UseVisualStyleBackColor = true;
@@ -143,10 +142,9 @@
             // 
             // btnOK
             // 
-            btnOK.AutoSize = true;
-            btnOK.Location = new Point(158, 267);
+            btnOK.Location = new Point(116, 256);
             btnOK.Name = "btnOK";
-            btnOK.Size = new Size(102, 30);
+            btnOK.Size = new Size(90, 30);
             btnOK.TabIndex = 8;
             btnOK.Text = "Save";
             btnOK.UseVisualStyleBackColor = true;
@@ -154,10 +152,9 @@
             // 
             // btnCancel
             // 
-            btnCancel.AutoSize = true;
-            btnCancel.Location = new Point(38, 267);
+            btnCancel.Location = new Point(214, 256);
             btnCancel.Name = "btnCancel";
-            btnCancel.Size = new Size(105, 30);
+            btnCancel.Size = new Size(90, 30);
             btnCancel.TabIndex = 9;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
@@ -167,7 +164,7 @@
             // 
             AcceptButton = btnOK;
             CancelButton = btnCancel;
-            ClientSize = new Size(300, 310);
+            ClientSize = new Size(320, 302);
             Controls.Add(btnCancel);
             Controls.Add(btnOK);
             Controls.Add(btnCheckUpdate);
