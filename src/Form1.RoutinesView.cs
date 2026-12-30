@@ -24,7 +24,7 @@ namespace AppRestarter
         private void RenderRoutines()
         {
             AppFlowLayoutPanel.SuspendLayout();
-            AppFlowLayoutPanel.Controls.Clear();
+            ClearView();
             AppFlowLayoutPanel.FlowDirection = FlowDirection.LeftToRight;
             AppFlowLayoutPanel.WrapContents = true;
             AppFlowLayoutPanel.AutoScroll = true;

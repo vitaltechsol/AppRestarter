@@ -39,7 +39,7 @@ namespace AppRestarter
         private void RenderPcButtons()
         {
             AppFlowLayoutPanel.SuspendLayout();
-            AppFlowLayoutPanel.Controls.Clear();
+            ClearView();
             AppFlowLayoutPanel.FlowDirection = FlowDirection.LeftToRight;
             AppFlowLayoutPanel.WrapContents = true;
             AppFlowLayoutPanel.AutoScroll = true;

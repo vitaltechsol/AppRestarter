@@ -13,6 +13,7 @@
         private System.Windows.Forms.CheckBox chkStartMin;
         private System.Windows.Forms.CheckBox chkCheckUpdates;
         private System.Windows.Forms.Button btnCheckUpdate;
+        private System.Windows.Forms.Button btnResetWindow;
         private System.Windows.Forms.Button btnOK;
         private System.Windows.Forms.Button btnCancel;
 
@@ -34,6 +35,7 @@
             chkStartMin = new CheckBox();
             chkCheckUpdates = new CheckBox();
             btnCheckUpdate = new Button();
+            btnResetWindow = new Button();
             btnOK = new Button();
             btnCancel = new Button();
             ((System.ComponentModel.ISupportInitialize)numAppPort).BeginInit();
@@ -140,22 +142,32 @@
             btnCheckUpdate.UseVisualStyleBackColor = true;
             btnCheckUpdate.Click += btnCheckUpdate_Click;
             // 
+            // btnResetWindow
+            // 
+            btnResetWindow.Location = new Point(16, 246);
+            btnResetWindow.Name = "btnResetWindow";
+            btnResetWindow.Size = new Size(288, 30);
+            btnResetWindow.TabIndex = 8;
+            btnResetWindow.Text = "Reset Window Position";
+            btnResetWindow.UseVisualStyleBackColor = true;
+            btnResetWindow.Click += btnResetWindow_Click;
+            // 
             // btnOK
             // 
-            btnOK.Location = new Point(116, 256);
+            btnOK.Location = new Point(116, 292);
             btnOK.Name = "btnOK";
             btnOK.Size = new Size(90, 30);
-            btnOK.TabIndex = 8;
+            btnOK.TabIndex = 9;
             btnOK.Text = "Save";
             btnOK.UseVisualStyleBackColor = true;
             btnOK.Click += btnOK_Click;
             // 
             // btnCancel
             // 
-            btnCancel.Location = new Point(214, 256);
+            btnCancel.Location = new Point(214, 292);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(90, 30);
-            btnCancel.TabIndex = 9;
+            btnCancel.TabIndex = 10;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
             btnCancel.Click += btnCancel_Click;
@@ -164,9 +176,10 @@
             // 
             AcceptButton = btnOK;
             CancelButton = btnCancel;
-            ClientSize = new Size(320, 302);
+            ClientSize = new Size(320, 338);
             Controls.Add(btnCancel);
             Controls.Add(btnOK);
+            Controls.Add(btnResetWindow);
             Controls.Add(btnCheckUpdate);
             Controls.Add(chkCheckUpdates);
             Controls.Add(chkStartMin);

@@ -50,6 +50,8 @@ namespace AppRestarter
         public Form1()
         {
             InitializeComponent();
+            _defaultClientSize = ClientSize;
+            _placement = new WindowPlacement(ClientSize);
             this.FormClosing += MainForm_FormClosing;
 
             ApplyDarkTheme();
@@ -371,9 +373,8 @@ namespace AppRestarter
                     return;
                 }
 
-                // Support restoring previous main form size
-                if (config.MainFormWidth is int w && config.MainFormHeight is int h)
-                    this.ClientSize = new Size(w, h);
+                if (config.Window != null)
+                    RestoreWindowPlacement(config.Window);
 
                 if (_settings.AutoStartWithWindows)
                     StartupHelper.AddOrUpdateAppStartup(AddToLog);
@@ -394,7 +395,7 @@ namespace AppRestarter
         private void SaveApplicationsToXml()
         {
             AppConfigStore.Save(getXMLConfigPath(), _settings,
-                this.ClientSize.Width, this.ClientSize.Height, _groups, _apps, _pcs);
+                _placement, _groups, _apps, _pcs);
         }
 
         private void LoadPcsFromXml()
@@ -466,7 +467,7 @@ namespace AppRestarter
 
         private void btnSettings_Click(object sender, EventArgs e)
         {
-            using var dlg = new SettingsForm(_settings);
+            using var dlg = new SettingsForm(_settings, ResetWindowPlacement);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
             var oldAppPort = _settings.AppPort;

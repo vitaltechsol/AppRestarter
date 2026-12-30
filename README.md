@@ -349,6 +349,11 @@ For example `http://192.168.1.123:8090`.
   Allows you to change the global text size for the application interface (options: 9, 10, 12, 14).  
   Default: `10`
 
+- **Reset Window Position**  
+  AppRestarter remembers the size and position of its window. If the saved position is off screen at startup, for example because a monitor was disconnected, the window opens on the main screen instead.  
+  This button puts the window back to its default size in the center of the main screen.  
+  If you can't reach the window at all, close AppRestarter, delete the `MainFormLeft` and `MainFormTop` lines from `applications.xml`, and start it again.
+
 
 ## Notes
 

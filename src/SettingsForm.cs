@@ -9,9 +9,12 @@ namespace AppRestarter
 
         private AutoUpdater _autoUpdater;
 
-        public SettingsForm(AppSettings current)
+        private readonly Action _resetWindow;
+
+        public SettingsForm(AppSettings current, Action resetWindow)
         {
             InitializeComponent();
+            _resetWindow = resetWindow;
 
             _autoUpdater = new AutoUpdater(
                 "https://api.github.com/repos/vitaltechsol/AppRestarter/releases/latest",
@@ -92,6 +95,12 @@ namespace AppRestarter
             {
                 btnCheckUpdate.Enabled = true;
             }
+        }
+
+        // Takes effect right away, whether or not the other settings are saved.
+        private void btnResetWindow_Click(object sender, EventArgs e)
+        {
+            _resetWindow();
         }
 
         private void btnCancel_Click(object sender, EventArgs e)

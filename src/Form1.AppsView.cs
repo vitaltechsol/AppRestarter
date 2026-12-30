@@ -61,12 +61,41 @@ namespace AppRestarter
             panel.Margin = new Padding(0, 8, 0, 4);      // no horizontal margin -> no horiz scroll
             panel.BorderStyle = BorderStyle.FixedSingle;
 
-            int fullWidth = Math.Max(100, AppFlowLayoutPanel.ClientSize.Width - 4);
             panel.AutoSize = false;
             panel.AutoSizeMode = AutoSizeMode.GrowOnly;
-            panel.MinimumSize = new Size(fullWidth, 0);
-            panel.MaximumSize = new Size(fullWidth, int.MaxValue);
-            panel.Width = fullWidth;
+        }
+
+        // True while the groups are being fitted, because scroll bar changes raise Resize again.
+        private bool _fittingGroups;
+
+        private int GroupPanelWidth => Math.Max(100, AppFlowLayoutPanel.ClientSize.Width - 4);
+
+        /// <summary>
+        /// Makes a group as wide as the view, wraps its cards to that width and sets its height to fit.
+        /// </summary>
+        private void FitGroupPanel(Panel groupPanel)
+        {
+            var headerPanel = groupPanel.Controls[0];
+            var innerFlow = groupPanel.Controls[1];
+
+            groupPanel.SuspendLayout();
+
+            int width = GroupPanelWidth;
+            groupPanel.MinimumSize = Size.Empty; // so that neither limit blocks the other
+            groupPanel.MaximumSize = new Size(width, int.MaxValue);
+            groupPanel.MinimumSize = new Size(width, 0);
+            groupPanel.Width = width;
+
+            int innerWidth = Math.Max(220, groupPanel.ClientSize.Width - groupPanel.Padding.Horizontal);
+            headerPanel.Width = innerWidth;
+            innerFlow.Width = innerWidth;
+            innerFlow.PerformLayout();
+
+            int cardsBottom = innerFlow.Controls.Cast<Control>().Select(c => c.Bottom).DefaultIfEmpty(0).Max();
+            innerFlow.Height = cardsBottom + 4;
+            groupPanel.Height = groupPanel.Padding.Vertical + headerPanel.Height + 6 + innerFlow.Height;
+
+            groupPanel.ResumeLayout();
         }
 
         private void StyleAppCardPanel(Panel panel)
@@ -122,14 +151,48 @@ namespace AppRestarter
 
         /// <summary>
         /// Called from Form1.AppFlowLayoutPanel_Resize.
-        /// We simply rebuild the view to keep widths fluid and avoid horizontal scroll.
+        /// This runs for every step of a window resize, so it only adjusts the existing groups.
+        /// Rebuilding the list here makes resizing very slow.
         /// </summary>
         private void AdjustGroupPanelWidths()
         {
-            if (_currentView == ViewMode.Apps)
+            if (_currentView != ViewMode.Apps || _fittingGroups)
+                return;
+
+            _fittingGroups = true;
+            try
             {
-                UpdateAppList();
+                // Fitting the groups can show or hide the vertical scroll bar, which changes the width
+                // again, so repeat until it settles. That takes two or three passes at most.
+                for (int pass = 0; pass < 4; pass++)
+                {
+                    var outdated = AppFlowLayoutPanel.Controls.OfType<Panel>()
+                        .Where(p => p.Width != GroupPanelWidth)
+                        .ToList();
+                    if (outdated.Count == 0 && !AppFlowLayoutPanel.HorizontalScroll.Visible)
+                        break;
+
+                    AppFlowLayoutPanel.SuspendLayout();
+                    foreach (var groupPanel in outdated)
+                        FitGroupPanel(groupPanel);
+                    AppFlowLayoutPanel.ResumeLayout(false);
+                    AppFlowLayoutPanel.PerformLayout();
+                }
             }
+            finally
+            {
+                _fittingGroups = false;
+            }
+        }
+
+        /// <summary>
+        /// Empties the view. Controls.Clear() alone does not dispose the old controls, so their window
+        /// handles would pile up until the garbage collector gets to them.
+        /// </summary>
+        private void ClearView()
+        {
+            foreach (var control in AppFlowLayoutPanel.Controls.Cast<Control>().ToList())
+                control.Dispose(); // also removes it from the panel
         }
 
         // ---------- VIEW: APPS ----------
@@ -152,8 +215,21 @@ namespace AppRestarter
             if (_currentView != ViewMode.Apps)
                 return;
 
+            RebuildAppList();
+
+            // The groups are sized to the full width before the panel knows whether it needs a vertical
+            // scroll bar. If one appeared (or went away), size them again for the width that is left;
+            // otherwise they are too wide and a horizontal scroll bar shows up as well.
+            AdjustGroupPanelWidths();
+
+            // Immediately kick off a status refresh whenever the list is rebuilt
+            _statusManager.Refresh();
+        }
+
+        private void RebuildAppList()
+        {
             AppFlowLayoutPanel.SuspendLayout();
-            AppFlowLayoutPanel.Controls.Clear();
+            ClearView();
             AppFlowLayoutPanel.FlowDirection = FlowDirection.TopDown;
             AppFlowLayoutPanel.WrapContents = false;
             AppFlowLayoutPanel.AutoScroll = true;
@@ -175,9 +251,6 @@ namespace AppRestarter
             }
 
             AppFlowLayoutPanel.ResumeLayout();
-
-            // Immediately kick off a status refresh whenever the list is rebuilt
-            _statusManager.Refresh();
         }
 
         private void RenderGroupsAndApps()
@@ -230,21 +303,13 @@ namespace AppRestarter
 
                 var groupPanel = new Panel();
                 StyleGroupPanel(groupPanel);
-                int padLeft = groupPanel.Padding.Left;
-                int padRight = groupPanel.Padding.Right;
-                int padTop = groupPanel.Padding.Top;
-
-                int innerWidth = groupPanel.ClientSize.Width - padLeft - padRight;
-                if (innerWidth < 220) innerWidth = 220;
 
                 // ---------- Header row (TOP) ----------
                 var headerPanel = new Panel
                 {
                     BackColor = Color.Transparent,
-                    Location = new Point(padLeft, padTop),
-                    Size = new Size(innerWidth, 30),
+                    Location = new Point(0, 0),
                 };
-                headerPanel.Location = new Point(0, 0);
                 var boldFont = FontManager.GetFont(1.0f, FontStyle.Bold);
                 var regularFont = FontManager.GetFont(1.0f, FontStyle.Regular);
 
@@ -352,14 +417,11 @@ namespace AppRestarter
                     BackColor = Color.Transparent,
                     Margin = new Padding(0),
                     Padding = new Padding(0),
-                    Location = new Point(padLeft, headerPanel.Bottom + 6),
-                    Size = new Size(innerWidth, 10) // height updated after layout
+                    Location = new Point(groupPanel.Padding.Left, headerPanel.Bottom + 4)
                 };
+                innerFlow.SuspendLayout();
 
                 // ---------- Apps (cards) row(s) ----------
-                innerFlow.Size = new Size(innerWidth, 0);
-                innerFlow.Location = new Point(padLeft, headerPanel.Bottom + 4);
-
                 // foreach (var app in appsInGroup.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
                 foreach (var app in appsInGroup)
                 {
@@ -520,27 +582,9 @@ namespace AppRestarter
                     innerFlow.Controls.Add(appCard);
                 }
 
-                innerFlow.PerformLayout();
-
-                int maxBottom = 0;
-                foreach (Control child in innerFlow.Controls)
-                {
-                    if (child.Bottom > maxBottom)
-                        maxBottom = child.Bottom;
-                }
-
-                innerFlow.Height = maxBottom + 4;
-
+                innerFlow.ResumeLayout(false);
                 groupPanel.Controls.Add(innerFlow);
-
-                int totalHeight =
-                    groupPanel.Padding.Top +
-                    headerPanel.Height +
-                    6 +
-                    innerFlow.Height +
-                    groupPanel.Padding.Bottom;
-
-                groupPanel.Height = totalHeight;
+                FitGroupPanel(groupPanel);
 
                 AppFlowLayoutPanel.Controls.Add(groupPanel);
             }

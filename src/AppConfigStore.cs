@@ -8,8 +8,8 @@ namespace AppRestarter
         public AppSettings Settings { get; set; } = new AppSettings();
         /// <summary>True when the file had a &lt;Settings&gt; element.</summary>
         public bool HasSettings { get; set; }
-        public int? MainFormWidth { get; set; }
-        public int? MainFormHeight { get; set; }
+        /// <summary>Null when the file has no valid main window size.</summary>
+        public WindowPlacement? Window { get; set; }
         public List<GroupDetails> Groups { get; set; } = new();
         public List<ApplicationDetails> Apps { get; set; } = new();
         /// <summary>Null when the file has no &lt;Systems&gt; element (callers keep their current list).</summary>
@@ -54,8 +54,16 @@ namespace AppRestarter
                 if (int.TryParse(settingsEl.Element("MainFormWidth")?.Value, out var w) && w > 0 &&
                     int.TryParse(settingsEl.Element("MainFormHeight")?.Value, out var h) && h > 0)
                 {
-                    config.MainFormWidth = w;
-                    config.MainFormHeight = h;
+                    // Files from older versions have a size but no position.
+                    // Positions can be negative: monitors to the left of or above the main one.
+                    Point? location =
+                        int.TryParse(settingsEl.Element("MainFormLeft")?.Value, out var left) &&
+                        int.TryParse(settingsEl.Element("MainFormTop")?.Value, out var top)
+                            ? new Point(left, top)
+                            : null;
+                    var maximized = bool.TryParse(settingsEl.Element("MainFormMaximized")?.Value, out var max) && max;
+
+                    config.Window = new WindowPlacement(new Size(w, h), location, maximized);
                 }
             }
 
@@ -152,8 +160,7 @@ namespace AppRestarter
         public static void Save(
             string path,
             AppSettings settings,
-            int mainFormWidth,
-            int mainFormHeight,
+            WindowPlacement window,
             IEnumerable<GroupDetails> groups,
             IEnumerable<ApplicationDetails> apps,
             IEnumerable<PcInfo> pcs)
@@ -168,8 +175,12 @@ namespace AppRestarter
                         new XElement("StartMinimized", settings.StartMinimized),
                         new XElement("CheckForUpdatesOnStart", settings.CheckForUpdatesOnStart),
                         new XElement("Schema", settings.Schema),
-                        new XElement("MainFormWidth", mainFormWidth),
-                        new XElement("MainFormHeight", mainFormHeight)
+                        new XElement("MainFormWidth", window.ClientSize.Width),
+                        new XElement("MainFormHeight", window.ClientSize.Height),
+                        window.Location is Point location
+                            ? new[] { new XElement("MainFormLeft", location.X), new XElement("MainFormTop", location.Y) }
+                            : null,
+                        new XElement("MainFormMaximized", window.Maximized)
                     ),
                     new XElement("Groups",
                         groups.Select(g =>

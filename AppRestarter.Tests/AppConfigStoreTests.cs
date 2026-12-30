@@ -1,3 +1,4 @@
+using System.Drawing;
 using Xunit;
 
 namespace AppRestarter.Tests;
@@ -13,8 +14,8 @@ public class AppConfigStoreTests : IDisposable
     private void Write(string xml) => File.WriteAllText(Path_, xml);
 
     private void Save(AppSettings? s = null, IEnumerable<GroupDetails>? g = null,
-        IEnumerable<ApplicationDetails>? a = null, IEnumerable<PcInfo>? p = null, int w = 1000, int h = 700)
-        => AppConfigStore.Save(Path_, s ?? new AppSettings(), w, h,
+        IEnumerable<ApplicationDetails>? a = null, IEnumerable<PcInfo>? p = null, WindowPlacement? w = null)
+        => AppConfigStore.Save(Path_, s ?? new AppSettings(), w ?? new WindowPlacement(new Size(1000, 700)),
             g ?? Array.Empty<GroupDetails>(), a ?? Array.Empty<ApplicationDetails>(), p ?? Array.Empty<PcInfo>());
 
     // ---------- Missing / bad files ----------
@@ -84,7 +85,7 @@ public class AppConfigStoreTests : IDisposable
         Save(settings,
             g: new[] { new GroupDetails { Name = "Quiet", DontWarn = true }, new GroupDetails { Name = "Loud" } },
             p: new[] { new PcInfo { Name = "Stage", IP = "10.0.0.1", Enabled = false } },
-            w: 1234, h: 567);
+            w: new WindowPlacement(new Size(1234, 567)));
 
         var c = AppConfigStore.Load(Path_)!;
 
@@ -96,7 +97,7 @@ public class AppConfigStoreTests : IDisposable
         Assert.True(c.Settings.StartMinimized);
         Assert.False(c.Settings.CheckForUpdatesOnStart);
         Assert.Equal("9.9.9", c.Settings.Schema);
-        Assert.Equal((1234, 567), (c.MainFormWidth, c.MainFormHeight));
+        Assert.Equal(new Size(1234, 567), c.Window!.ClientSize);
         Assert.True(c.Groups.Single(g => g.Name == "Quiet").DontWarn);
         Assert.False(c.Groups.Single(g => g.Name == "Loud").DontWarn);
         var pc = Assert.Single(c.Pcs!);
@@ -181,10 +182,37 @@ public class AppConfigStoreTests : IDisposable
     {
         Write($"<Root><Settings><MainFormWidth>{w}</MainFormWidth><MainFormHeight>{h}</MainFormHeight></Settings></Root>");
 
-        var c = AppConfigStore.Load(Path_)!;
+        Assert.Null(AppConfigStore.Load(Path_)!.Window);
+    }
 
-        Assert.Null(c.MainFormWidth);
-        Assert.Null(c.MainFormHeight);
+    [Theory]
+    [InlineData(100, 50, false)]
+    [InlineData(-1920, -300, true)] // monitor to the left of and above the main one
+    public void RoundTrip_PreservesWindowPlacement(int left, int top, bool maximized)
+    {
+        var window = new WindowPlacement(new Size(1000, 700), new Point(left, top), maximized);
+        Save(w: window);
+
+        Assert.Equal(window, AppConfigStore.Load(Path_)!.Window);
+    }
+
+    [Fact]
+    public void RoundTrip_UnknownWindowPosition_StaysUnknown()
+    {
+        Save(w: new WindowPlacement(new Size(1000, 700)));
+
+        Assert.Null(AppConfigStore.Load(Path_)!.Window!.Location);
+    }
+
+    [Theory]
+    [InlineData("")]                                                                 // saved by an older version
+    [InlineData("<MainFormLeft>10</MainFormLeft>")]
+    [InlineData("<MainFormLeft>x</MainFormLeft><MainFormTop>10</MainFormTop>")]
+    public void Load_MissingOrBadWindowPosition_KeepsTheSize(string position)
+    {
+        Write($"<Root><Settings><MainFormWidth>900</MainFormWidth><MainFormHeight>650</MainFormHeight>{position}</Settings></Root>");
+
+        Assert.Equal(new WindowPlacement(new Size(900, 650)), AppConfigStore.Load(Path_)!.Window);
     }
 
     [Fact]
